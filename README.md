@@ -79,3 +79,5 @@ Open an issue at <https://github.com/tylerzmcgrew/dungeondraft-tiles/issues> wit
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Created by [Tyler McGrew](https://github.com/tylerzmcgrew).
