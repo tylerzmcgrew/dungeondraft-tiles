@@ -90,7 +90,18 @@ export class ManagerApp extends PlainApp {
       <div class="ddt-list ddt-pending"></div>
       <div class="ddt-progress" hidden><progress value="0" max="1"></progress><div class="ddt-note ddt-ptext"></div></div>
       <div><h3>Packs in this world</h3><div class="ddt-list ddt-installed"></div></div>
-      <div class="ddt-hiddenbox" ${hiddenPacks.length ? "" : "hidden"}><h3>Hidden in this world</h3><div class="ddt-list ddt-hiddenlist"></div></div>`;
+      <div class="ddt-hiddenbox" ${hiddenPacks.length ? "" : "hidden"}><h3>Hidden in this world</h3><div class="ddt-list ddt-hiddenlist"></div></div>
+      <div class="ddt-footer" ${this.pending.length ? "" : "hidden"}>
+        <button type="button" data-act="selall" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-square-check"></i> Select all</button>
+        <button type="button" data-act="impall" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-download"></i> Import all</button>
+      </div>`;
+    root.querySelector("[data-act=selall]").addEventListener("click", ev => {
+      const boxes = [...root.querySelectorAll(".ddt-pending [data-cat]")];
+      const all = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !all; });
+      ev.currentTarget.innerHTML = `<i class="fa-solid fa-square-check"></i> ${all ? "Select all" : "Deselect all"}`;
+    });
+    root.querySelector("[data-act=impall]").addEventListener("click", () => this.runAll());
     const pend = root.querySelector(".ddt-pending");
     this.pending.forEach((p, idx) => {
       const row = document.createElement("div");
@@ -157,6 +168,15 @@ export class ManagerApp extends PlainApp {
       }
       this.draw();
     });
+  }
+
+  /** Import every pack in the list with the kinds that are ticked right now. */
+  async runAll() {
+    const rows = [...this.mountEl.querySelectorAll(".ddt-pending .ddt-pack")];
+    const jobs = this.pending.map((pack, i) => ({ pack, categories: [...(rows[i]?.querySelectorAll("[data-cat]:checked") ?? [])].map(b => b.dataset.cat) }));
+    const todo = jobs.filter(j => j.categories.length);
+    if (!todo.length) return ui.notifications.warn("Tick at least one kind of asset to import.");
+    for (const j of todo) await this.run(j.pack, j.categories);
   }
 
   async run(pack, categories) {

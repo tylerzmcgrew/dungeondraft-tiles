@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- The pack window has **Select all** and **Import all** buttons at the bottom when packs are waiting to be imported. Import all imports every listed pack with the kinds that are ticked, one after the other.
+
 ## 1.1.2
 
 - New "Add floors & more" button on a pack whose file is already loaded: import patterns, terrain, walls and other kinds without choosing the file again.
