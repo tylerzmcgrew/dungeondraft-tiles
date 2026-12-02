@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0
+- New: **Copy the full-size images into Foundry** when importing a pack (on by default), and a **Copy all images into Foundry** button for packs imported earlier. After that the pack file is never asked for again. This uses more disk space (about the size of the pack).
+
 ## 1.1.6
 
 - If the browser's file picker fails, the plain file chooser is used instead. Before, "Choose pack files…" could do nothing.

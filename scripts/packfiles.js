@@ -156,3 +156,28 @@ export function ensureAsset(item) {
   }
   return pending.get(item.src);
 }
+
+/**
+ * Copy the full-size image of every asset of the given packs into the data folder, so the pack files are never asked for again.
+ * Asks for the pack files once (all in one window), then copies in the background of the dialog.
+ */
+export async function unpackPacks(infos, onProgress = () => {}) {
+  const { loadLibrary } = await import("./library.js");
+  const lib = (await loadLibrary()).filter(p => infos.some(i => i.slug === p.slug));
+  const items = lib.flatMap(p => p.items).map(i => ({ src: i.src, pack: i.packSlug, packSlug: i.packSlug, orig: i.orig, name: i.name }));
+  const todo = [];
+  for (const it of items) if (!(await fileExists(it.src))) todo.push(it);
+  if (!todo.length) return { copied: 0, total: items.length, ok: true };
+  if (!(await ensureAssetsLoaded(infos.filter(i => todo.some(t => t.packSlug === i.slug))))) return { copied: 0, total: items.length, ok: false };
+  let done = 0, ok = true;
+  const queue = [...todo];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length) {
+      const it = queue.shift();
+      if (!(await ensureAsset(it))) ok = false;
+      onProgress(++done, todo.length, it.name);
+    }
+  }));
+  return { copied: done, total: items.length, ok };
+}
+const ensureAssetsLoaded = async infos => (await loadPacks(infos), infos.every(i => sessionPacks.has(i.slug)));

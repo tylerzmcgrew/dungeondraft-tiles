@@ -2,7 +2,7 @@ import { MOD } from "./constants.js";
 import { mountBrowser } from "./browser-ui.js";
 import { loadLibrary, discoverPacks, getHidden, setHidden, refreshPacks } from "./library.js";
 import { inspectPack, importPack } from "./importer.js";
-import { loadPackFile, loadPacks, hasPackLoaded, loadedContents } from "./packfiles.js";
+import { loadPackFile, loadPacks, hasPackLoaded, loadedContents, unpackPacks } from "./packfiles.js";
 import { Brush } from "./brush.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -62,6 +62,7 @@ export class ManagerApp extends PlainApp {
   };
   pending = [];
   busy = false;
+  unpack = true;
 
   async _onRender(context, options) {
     await super._onRender?.(context, options);
@@ -86,15 +87,17 @@ export class ManagerApp extends PlainApp {
         <h3>Import a pack</h3>
         <p class="ddt-note">Choose one or more <code>.dungeondraft_pack</code> files. Only a small preview of each image and a search index are saved to <code>${esc(folder)}/</code>. A full-size image is copied there the first time you place that object.</p>
         <input type="file" class="ddt-file" accept=".dungeondraft_pack,.pck" multiple ${this.busy ? "disabled" : ""}>
+        <label class="ddt-unpack"><input type="checkbox" data-act="unpack" ${this.unpack ? "checked" : ""}> Copy the full-size images into Foundry now (uses more disk space, but the pack file is never asked for again)</label>
       </div>
       <div class="ddt-list ddt-pending"></div>
       <div class="ddt-progress" hidden><progress value="0" max="1"></progress><div class="ddt-note ddt-ptext"></div></div>
-      <div><h3>Packs in this world</h3><div class="ddt-loadall" ${installed.some(p => !hasPackLoaded(p.slug)) ? "" : "hidden"}><button type="button" data-act="loadall"><i class="fa-solid fa-file-circle-check"></i> Load all pack files</button></div><div class="ddt-list ddt-installed"></div></div>
+      <div><h3>Packs in this world</h3><div class="ddt-loadall-all" ${installed.length && !this.busy ? "" : "hidden"}><button type="button" data-act="unpackall" title="Copies every image of every pack into Foundry, so the pack files are never asked for again"><i class="fa-solid fa-box-open"></i> Copy all images into Foundry</button></div><div class="ddt-loadall" ${installed.some(p => !hasPackLoaded(p.slug)) ? "" : "hidden"}><button type="button" data-act="loadall"><i class="fa-solid fa-file-circle-check"></i> Load all pack files</button></div><div class="ddt-list ddt-installed"></div></div>
       <div class="ddt-hiddenbox" ${hiddenPacks.length ? "" : "hidden"}><h3>Hidden in this world</h3><div class="ddt-list ddt-hiddenlist"></div></div>
       <div class="ddt-footer" ${this.pending.length ? "" : "hidden"}>
         <button type="button" data-act="selall" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-square-check"></i> Select all</button>
         <button type="button" data-act="impall" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-download"></i> Import all</button>
       </div>`;
+    root.querySelector("[data-act=unpack]").addEventListener("change", ev => { this.unpack = ev.currentTarget.checked; });
     root.querySelector("[data-act=selall]").addEventListener("click", ev => {
       const boxes = [...root.querySelectorAll(".ddt-pending [data-cat]")];
       const all = boxes.every(b => b.checked);
@@ -102,6 +105,7 @@ export class ManagerApp extends PlainApp {
       ev.currentTarget.innerHTML = `<i class="fa-solid fa-square-check"></i> ${all ? "Select all" : "Deselect all"}`;
     });
     root.querySelector("[data-act=impall]").addEventListener("click", () => this.runAll());
+    root.querySelector("[data-act=unpackall]")?.addEventListener("click", () => this.unpackAll(installed));
     root.querySelector("[data-act=loadall]")?.addEventListener("click", async () => { await loadPacks(installed.filter(p => !hasPackLoaded(p.slug))); this.draw(); });
     const pend = root.querySelector(".ddt-pending");
     this.pending.forEach((p, idx) => {
@@ -171,6 +175,19 @@ export class ManagerApp extends PlainApp {
     });
   }
 
+  async unpackAll(infos) {
+    if (this.busy) return;
+    this.busy = true; this.draw();
+    const box = this.mountEl.querySelector(".ddt-progress"), bar = box.querySelector("progress"), txt = box.querySelector(".ddt-ptext");
+    box.hidden = false; txt.textContent = "Checking which images are missing…";
+    try {
+      const r = await unpackPacks(infos, (done, total, label) => { bar.max = total; bar.value = done; txt.textContent = `${done} / ${total}  ${label}`; });
+      if (r.ok) ui.notifications.info(r.copied ? `Copied ${r.copied} images into Foundry. Pack files are no longer needed.` : "Every image is already in Foundry.");
+      else ui.notifications.warn("Some images could not be copied (pack file missing or different). Try again.");
+    } catch (e) { console.error(MOD, e); ui.notifications.error(`Copy failed: ${e.message}`); }
+    this.busy = false; this.draw();
+  }
+
   /** Import every pack in the list with the kinds that are ticked right now. */
   async runAll() {
     const rows = [...this.mountEl.querySelectorAll(".ddt-pending .ddt-pack")];
@@ -190,7 +207,7 @@ export class ManagerApp extends PlainApp {
     box.hidden = false;
     try {
       const res = await importPack(pack, {
-        categories,
+        categories, unpack: this.unpack,
         onProgress: (done, total, label) => { bar.max = total; bar.value = done; txt.textContent = `${done} / ${total}  ${label}`; }
       });
       ui.notifications.info(`Imported ${res.count} images from "${pack.meta.name}".`);

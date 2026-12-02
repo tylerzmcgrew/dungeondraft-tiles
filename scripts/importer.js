@@ -5,7 +5,7 @@
 import { MOD } from "./constants.js";
 import { readPackContents, readPackFile, imageSize, safeSegment, prettyName } from "./pck.js";
 import { importRoot, getHidden, setHidden, refreshPacks } from "./library.js";
-import { uploadTo, uploadFile, makeThumbnail } from "./files.js";
+import { uploadTo, uploadFile, makeThumbnail, fileExists, markExists } from "./files.js";
 import { rememberPack } from "./packfiles.js";
 
 const isColorable = img => img.tags.some(t => /colou?rable/i.test(t)) || /(^|_)clr\b|colou?rable/i.test(img.file) || img.folders.some(f => /colou?rable/i.test(f));
@@ -28,7 +28,7 @@ export async function inspectPack(file) {
  * @param {object} pack result of inspectPack
  * @param {{categories:string[], onProgress?:(done:number,total:number,label:string)=>void}} opts
  */
-export async function importPack(pack, { categories, onProgress = () => {} }) {
+export async function importPack(pack, { categories, unpack = false, onProgress = () => {} }) {
   const root = importRoot();
   const { meta } = pack;
   const chosen = pack.images.filter(i => categories.includes(i.category));
@@ -61,8 +61,13 @@ export async function importPack(pack, { categories, onProgress = () => {} }) {
     while (queue.length) {
       const { img, rel } = queue.shift();
       const before = had.get(rel);
-      if (before) { items.push(before); onProgress(++done, total, img.file); continue; }
       const blob = readPackFile(pack.file, img.entry, img.type);
+      const full = async () => { // copy the full-size image too, so the pack file is never needed again
+        if (!unpack || await fileExists(`${base}/${rel}`)) return;
+        await uploadTo(`${base}/${rel}`, blob, img.type); markExists(`${base}/${rel}`);
+      };
+      if (before) { await full(); items.push(before); onProgress(++done, total, img.file); continue; }
+      await full();
       const size = imageSize(new Uint8Array(await blob.slice(0, 64).arrayBuffer()));
       const thumb = await makeThumbnail(blob);
       if (thumb) await uploadTo(`${base}/thumbs/${rel}.webp`, thumb, "image/webp");

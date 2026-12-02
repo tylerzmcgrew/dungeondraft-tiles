@@ -64,3 +64,8 @@
 .ddt-mark { display: inline-block; width: 1.2em; }
 .ddt-loadall { margin-bottom: 6px; }
 .ddt-loadall button { width: auto; padding: 0 10px; }
+
+.ddt-unpack { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; font-size: 12px; }
+.ddt-unpack input { flex: none; margin-top: 2px; }
+.ddt-loadall-all { margin-bottom: 6px; }
+.ddt-loadall-all button { width: auto; padding: 0 10px; }
