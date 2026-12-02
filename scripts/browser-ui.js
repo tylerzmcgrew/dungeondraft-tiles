@@ -98,7 +98,7 @@ export function mountBrowser(root, ctx) {
 
   const payload = i => ({
     type: "DDTile", src: i.src, thumb: i.thumb, pack: i.packSlug, orig: i.orig, w: i.w, h: i.h, scale: S.scale,
-    tint: i.colorable ? S.tint : null, name: i.name
+    tint: i.colorable ? S.tint : null, name: i.name, category: i.category
   });
 
   function card(i) {

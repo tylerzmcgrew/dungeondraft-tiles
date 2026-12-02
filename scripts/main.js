@@ -1,6 +1,10 @@
 import { MOD } from "./constants.js";
 import { BrowserApp, ManagerApp } from "./apps.js";
 import { registerDrop } from "./tiles.js";
+import { mountBrowser } from "./browser-ui.js";
+import { loadLibrary, importRoot } from "./library.js";
+import { ensureAsset } from "./packfiles.js";
+import { uploadTo, ensureDir, fileExists } from "./files.js";
 
 Hooks.once("init", () => {
   game.settings.register(MOD, "folder", {
@@ -61,5 +65,10 @@ Hooks.on("getSceneControlButtons", controls => {
 });
 
 Hooks.once("ready", () => {
-  game.modules.get(MOD).api = { openBrowser: () => BrowserApp.open(), openManager: () => ManagerApp.open() };
+  game.modules.get(MOD).api = {
+    version: 2,
+    openBrowser: () => BrowserApp.open(), openManager: () => ManagerApp.open(),
+    // used by companion modules such as Dungeondraft Map Builder
+    mountBrowser, loadLibrary, importRoot, ensureAsset, uploadTo, ensureDir, fileExists
+  };
 });

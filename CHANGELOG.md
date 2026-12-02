@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- Adds a small public API (`game.modules.get("dungeondraft-tiles").api`) so companion modules, such as Dungeondraft Map Builder, can reuse the browser and on-demand unpacking. Nothing changes for normal use.
+
 ## 1.0.1
 
 - Imported packs are now shared by every world. The module finds them by looking in the import folder, so a pack imported in one world shows up in your other worlds without importing again. Before, the list was kept per world.
