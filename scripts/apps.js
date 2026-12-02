@@ -1,0 +1,161 @@
+import { MOD } from "./constants.js";
+import { mountBrowser } from "./browser-ui.js";
+import { loadLibrary, getPackList, setPackList } from "./library.js";
+import { inspectPack, importPack } from "./importer.js";
+import { loadPackFile, hasPackLoaded } from "./packfiles.js";
+import { Brush } from "./brush.js";
+
+const { ApplicationV2 } = foundry.applications.api;
+const esc = s => foundry.utils.escapeHTML?.(String(s)) ?? String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const storage = {
+  get: k => { try { return localStorage.getItem(`${MOD}.${k}`); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(`${MOD}.${k}`, v); } catch (e) { /* ignore */ } }
+};
+
+/** Single-instance helper for apps whose content we build ourselves. */
+class PlainApp extends ApplicationV2 {
+  async _renderHTML() { return null; }
+  _replaceHTML(result, content) { if (!content.querySelector(".ddt-mount")) content.replaceChildren(Object.assign(document.createElement("div"), { className: "ddt-mount" })); }
+  get mountEl() { return this.element.querySelector(".ddt-mount"); }
+}
+
+export class BrowserApp extends PlainApp {
+  static DEFAULT_OPTIONS = {
+    id: "ddt-browser", classes: ["ddt"], tag: "div",
+    window: { title: "Dungeondraft Objects", icon: "fa-solid fa-cubes", resizable: true, minimizable: true },
+    position: { width: 1000, height: 680 }
+  };
+
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    if (this._mounted) return;
+    this._mounted = true;
+    const mount = this.mountEl;
+    mount.style.height = "100%";
+    mount.textContent = "Loading…";
+    const packs = await loadLibrary();
+    this._ui?.destroy();
+    this._ui = mountBrowser(mount, {
+      packs, storage,
+      onImport: () => ManagerApp.open(),
+      onBrush: p => Brush.start(p)
+    });
+  }
+
+  /** Drop the loaded library so the next render re-reads the packs. */
+  reload() { this._mounted = false; return this.render(); }
+
+  async _onClose(options) { this._ui?.destroy(); return super._onClose?.(options); }
+
+  static open() {
+    const app = foundry.applications.instances.get("ddt-browser") ?? new BrowserApp();
+    return app.render({ force: true });
+  }
+}
+
+export class ManagerApp extends PlainApp {
+  static DEFAULT_OPTIONS = {
+    id: "ddt-manager", classes: ["ddt"], tag: "div",
+    window: { title: "Dungeondraft Packs", icon: "fa-solid fa-file-import", resizable: true },
+    position: { width: 560, height: 560 }
+  };
+  pending = [];
+  busy = false;
+
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    this.draw();
+  }
+
+  static open() {
+    const app = foundry.applications.instances.get("ddt-manager") ?? new ManagerApp();
+    return app.render({ force: true });
+  }
+
+  draw() {
+    const root = this.mountEl;
+    if (!root) return;
+    const installed = getPackList();
+    const folder = game.settings.get(MOD, "folder") || "dungeondraft-packs";
+    root.className = "ddt-mount ddt-manager";
+    root.innerHTML = `
+      <div>
+        <h3>Import a pack</h3>
+        <p class="ddt-note">Choose one or more <code>.dungeondraft_pack</code> files. Only a small preview of each image and a search index are saved to <code>${esc(folder)}/</code>. A full-size image is copied there the first time you place that object.</p>
+        <input type="file" class="ddt-file" accept=".dungeondraft_pack,.pck" multiple ${this.busy ? "disabled" : ""}>
+      </div>
+      <div class="ddt-list ddt-pending"></div>
+      <div class="ddt-progress" hidden><progress value="0" max="1"></progress><div class="ddt-note ddt-ptext"></div></div>
+      <div><h3>Imported packs</h3><div class="ddt-list ddt-installed"></div></div>`;
+    const pend = root.querySelector(".ddt-pending");
+    this.pending.forEach((p, idx) => {
+      const row = document.createElement("div");
+      row.className = "ddt-pack";
+      const cats = Object.entries(p.counts).map(([c, n]) =>
+        `<label><input type="checkbox" data-cat="${esc(c)}" ${c === "objects" ? "checked" : ""}> ${esc(c)} (${n})</label>`).join("");
+      row.innerHTML = `<div class="grow"><strong>${esc(p.meta.name)}</strong><small>${esc(p.meta.author ?? "")}</small>
+        <div class="ddt-cats-pick">${cats}</div></div>
+        <button type="button" data-act="import" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-download"></i> Import</button>`;
+      row.querySelector("[data-act=import]").addEventListener("click", () => {
+        const categories = [...row.querySelectorAll("[data-cat]:checked")].map(i => i.dataset.cat);
+        this.run(p, categories);
+      });
+      pend.append(row);
+    });
+    const inst = root.querySelector(".ddt-installed");
+    if (!installed.length) inst.innerHTML = `<div class="ddt-note">None yet.</div>`;
+    for (const p of installed) {
+      const row = document.createElement("div");
+      row.className = "ddt-pack";
+      row.innerHTML = `<div class="grow"><strong>${esc(p.name)}</strong><small>${esc(p.author ?? "")} · ${p.count} images · ${esc(p.path)}</small></div>
+        <button type="button" data-act="load" title="Select the pack file now so placing objects does not ask for it"${hasPackLoaded(p.slug) ? " disabled" : ""}><i class="fa-solid fa-file-circle-check"></i> ${hasPackLoaded(p.slug) ? "Pack file ready" : "Load pack file"}</button>
+        <button type="button" data-act="remove" title="Remove from the browser (files stay in your data folder)"><i class="fa-solid fa-trash"></i></button>`;
+      row.querySelector("[data-act=load]").addEventListener("click", async () => { if (await loadPackFile(p)) this.draw(); });
+      row.querySelector("[data-act=remove]").addEventListener("click", async () => {
+        const ok = await foundry.applications.api.DialogV2.confirm({
+          window: { title: "Remove pack" },
+          content: `<p>Remove <strong>${esc(p.name)}</strong> from the browser? Tiles already placed keep working. Previews and any unpacked images stay in <code>${esc(p.path)}</code>; delete that folder in the file browser to free the space (tiles using those images would break).</p>`
+        });
+        if (!ok) return;
+        await setPackList(getPackList().filter(x => x.slug !== p.slug));
+        this.draw();
+        foundry.applications.instances.get("ddt-browser")?.reload();
+      });
+      inst.append(row);
+    }
+    root.querySelector(".ddt-file").addEventListener("change", async ev => {
+      const files = [...ev.currentTarget.files];
+      this.pending = [];
+      for (const f of files) {
+        try { this.pending.push(await inspectPack(f)); }
+        catch (e) { ui.notifications.error(`${f.name}: ${e.message}`); }
+      }
+      this.draw();
+    });
+  }
+
+  async run(pack, categories) {
+    if (this.busy) return;
+    if (!categories.length) return ui.notifications.warn("Tick at least one kind of asset to import.");
+    this.busy = true;
+    this.draw();
+    const root = this.mountEl;
+    const box = root.querySelector(".ddt-progress"), bar = box.querySelector("progress"), txt = box.querySelector(".ddt-ptext");
+    box.hidden = false;
+    try {
+      const res = await importPack(pack, {
+        categories,
+        onProgress: (done, total, label) => { bar.max = total; bar.value = done; txt.textContent = `${done} / ${total}  ${label}`; }
+      });
+      ui.notifications.info(`Imported ${res.count} images from "${pack.meta.name}".`);
+      this.pending = this.pending.filter(p => p !== pack);
+    } catch (e) {
+      console.error(MOD, e);
+      ui.notifications.error(`Import failed: ${e.message}`);
+    }
+    this.busy = false;
+    this.draw();
+    foundry.applications.instances.get("ddt-browser")?.reload();
+  }
+}

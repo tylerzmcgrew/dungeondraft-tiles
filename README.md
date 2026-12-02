@@ -1,0 +1,81 @@
+# Dungeondraft Asset Tiles
+
+**Version 1.0.0** · Foundry VTT V14
+
+Use the objects from Dungeondraft asset packs (`.dungeondraft_pack`) in Foundry as normal, placeable **Tiles**, with a searchable browser in the style of the Mass Edit preset browser.
+
+## How to use
+
+1. Enable the module. As the GM, open the **Tiles** scene controls and click the cubes button (**Dungeondraft Objects**).
+2. Click the import button (top right of the browser), choose one or more `.dungeondraft_pack` files, tick which kinds of assets to bring in (objects are ticked by default; paths, patterns, terrain, walls and so on are optional) and press **Import**. Only a small preview of each image and a search index are saved to `dungeondraft-packs/<pack name>/` in your Foundry data, so importing a big pack stays small.
+3. Search by name, tag or folder, narrow by pack or category, and click tags on the left (several tags narrow the list further).
+4. **Click** an object to use it as a brush: a preview follows your cursor on the scene. **Click** the scene to place it (you can keep placing). **Drag** an object onto the scene to place just one.
+5. The first time you place an object, the module copies its full-size image from the original pack into `dungeondraft-packs/<pack name>/` so players can see it. It asks you to pick the `.dungeondraft_pack` file once per session (or use **Load pack file** in the pack window; the pack you just imported is already remembered). Keep your original pack files, since they are the source for objects you have not placed yet.
+
+### Brush controls
+
+| Input | Effect |
+| --- | --- |
+| Shift + mouse wheel (or R / Shift+R) | Rotate 15° |
+| Ctrl (Cmd) + mouse wheel | Rotate 2.5° |
+| Alt + mouse wheel | Make bigger / smaller (5% steps) |
+| H / V | Mirror horizontally / vertically |
+| Click | Place the tile |
+| Esc or middle click | Stop brushing |
+
+The current size and rotation are shown at the bottom of the screen. They are saved on the tile when you place it.
+
+Objects are scaled so that 256 px of the image equals one grid square, which is how Dungeondraft sizes them. Change this in the module settings if a pack uses a different scale. The size menu in the browser (×0.25 to ×3) scales what you place.
+
+Objects marked with a palette icon are Dungeondraft "colorable" objects. The color picker in the browser header tints them when you place them.
+
+## Settings
+
+| Setting | Description | Default |
+| --- | --- | --- |
+| Import folder | Where imported images are stored in your data folder. | `dungeondraft-packs` |
+| Pixels per grid square in packs | Image pixels that equal one grid square. | 256 |
+| Snap dropped tiles to the grid | Snap the tile's top-left corner to the grid. Hold Shift to do the opposite. | Off |
+| Import / manage packs | Opens the import window; you can also remove packs here. | |
+
+## Notes and limits
+
+- **GM only.** Only the GM can open the browser and place objects. Players see the tiles like any others.
+- **Original pack files are needed.** Importing a pack stores only previews and a search index. The first time you place an object, the module asks you to pick the original `.dungeondraft_pack` file (once per session) and copies that one image into Foundry. Keep your pack files.
+- **Only images and tags are converted.** Dungeondraft shadows, layers, and wall or portal behavior are not. Paths, patterns, terrain, walls and so on can be imported but become ordinary image tiles.
+- **Previews are low-resolution** while you brush. The placed tile uses the full image.
+- **Removing a pack** hides it from the browser; the files stay in your data folder. Delete the folder yourself to free the space. Do not delete files that placed tiles use.
+- **Self-hosted Foundry.** Tested on a self-hosted Foundry V14. The module uploads files into the data folder with Foundry's file API, which may behave differently on hosted services such as The Forge.
+- Packs are only read in your browser. Nothing is sent anywhere except your own Foundry data folder.
+
+## Asset licenses
+
+This module does **not** include any assets. It only reads asset packs that you already have. Each pack has its own license, set by its author, and you are responsible for following it.
+
+- Many packs, especially paid ones, forbid redistributing the images. Copying them into Foundry's data folder and then sharing that folder, your world, or a backup publicly can break those terms.
+- Using them in a private game with your own players is usually what the license allows, but check the license that came with your pack.
+
+This module is an independent project and is not affiliated with or endorsed by Dungeondraft, its developers, or any asset pack author.
+
+## Screenshots
+
+<!-- Add your own screenshots to a `docs/` folder and uncomment:
+![The object browser](docs/browser.png)
+![Brush preview on a scene](docs/brush.png)
+-->
+
+## Installation
+
+In Foundry, go to **Add-on Modules → Install Module** and paste this into **Manifest URL**:
+
+```
+https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/latest/download/module.json
+```
+
+## Support
+
+Open an issue at <https://github.com/tylerzmcgrew/dungeondraft-tiles/issues> with your Foundry version, active modules and any console (F12) errors.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
