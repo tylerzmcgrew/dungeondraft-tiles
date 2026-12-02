@@ -13,7 +13,8 @@ export function tileData(p, x, y, { snap = false } = {}) {
     catch (e) { /* gridless or old API: leave unsnapped */ }
   }
   const sort = Math.max(-1, ...canvas.scene.tiles.map(t => t.sort ?? 0)) + 1;
-  const data = { texture: { src: p.src }, x: Math.round(pos.x), y: Math.round(pos.y), width, height, sort };
+  // Foundry v14: x,y is where the tile's anchor sits, and new tiles are anchored at their middle, so give the centre.
+  const data = { texture: { src: p.src, anchorX: 0.5, anchorY: 0.5 }, x: Math.round(pos.x + width / 2), y: Math.round(pos.y + height / 2), width, height, sort };
   if (p.rotation) data.rotation = p.rotation;
   if (p.flipX) data.texture.scaleX = -1;
   if (p.flipY) data.texture.scaleY = -1;

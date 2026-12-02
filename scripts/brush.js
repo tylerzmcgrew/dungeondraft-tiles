@@ -110,7 +110,7 @@ export class Brush {
       const tex = this.sprite.texture;
       const tw = tex.orig?.width || tex.width || 1, th = tex.orig?.height || tex.height || 1;
       this.sprite.scale.set((d.width / tw) * (this.t.flipX ? -1 : 1), (d.height / th) * (this.t.flipY ? -1 : 1));
-      this.sprite.position.set(d.x + d.width / 2, d.y + d.height / 2);
+      this.sprite.position.set(d.x, d.y); // d.x, d.y is the tile centre (anchor at the middle)
       this.sprite.angle = this.t.rotation;
     } else this.sprite.visible = false;
     const t = this.t;

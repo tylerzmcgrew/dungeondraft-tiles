@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1
+- Fixed placed tiles landing half their size up and to the left of the cursor on Foundry v14. Tiles are now created with an explicit centre anchor and the centre position.
+
 ## 1.2.0
 - New: **Copy the full-size images into Foundry** when importing a pack (on by default), and a **Copy all images into Foundry** button for packs imported earlier. After that the pack file is never asked for again. This uses more disk space (about the size of the pack).
 
