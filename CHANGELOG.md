@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+
+- Importing a pack again skips images that are already imported, so re-importing (or ticking Select all) only does the new work.
+
 ## 1.1.3
 
 - The pack window has **Select all** and **Import all** buttons at the bottom when packs are waiting to be imported. Import all imports every listed pack with the kinds that are ticked, one after the other.

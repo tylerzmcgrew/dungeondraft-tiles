@@ -2,7 +2,7 @@
   "id": "dungeondraft-tiles",
   "title": "Dungeondraft Asset Tiles",
   "description": "Import Dungeondraft asset packs (.dungeondraft_pack) and place their objects as tiles, with a searchable browser.",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "authors": [
     {
       "name": "Tyler McGrew",
@@ -21,7 +21,7 @@
   ],
   "url": "https://github.com/tylerzmcgrew/dungeondraft-tiles",
   "manifest": "https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/latest/download/module.json",
-  "download": "https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/download/v1.1.3/module.zip",
+  "download": "https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/download/v1.1.4/module.zip",
   "bugs": "https://github.com/tylerzmcgrew/dungeondraft-tiles/issues",
   "changelog": "https://github.com/tylerzmcgrew/dungeondraft-tiles/blob/main/CHANGELOG.md",
   "license": "https://github.com/tylerzmcgrew/dungeondraft-tiles/blob/main/LICENSE"

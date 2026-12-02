@@ -45,6 +45,14 @@ export async function importPack(pack, { categories, onProgress = () => {} }) {
     return { img, rel };
   });
 
+  // An earlier import of the same pack: keep what is there and skip making those previews again.
+  let previous = [];
+  try {
+    const res = await fetch(foundry.utils.getRoute(`${base}/index.json`.split("/").map(encodeURIComponent).join("/")) + `?v=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) previous = (await res.json()).items ?? [];
+  } catch (e) { /* first import of this pack */ }
+  const had = new Map(previous.map(i => [i.p, i]));
+
   let done = 0;
   const total = jobs.length + 1;
   const items = [];
@@ -52,6 +60,8 @@ export async function importPack(pack, { categories, onProgress = () => {} }) {
   const worker = async () => {
     while (queue.length) {
       const { img, rel } = queue.shift();
+      const before = had.get(rel);
+      if (before) { items.push(before); onProgress(++done, total, img.file); continue; }
       const blob = readPackFile(pack.file, img.entry, img.type);
       const size = imageSize(new Uint8Array(await blob.slice(0, 64).arrayBuffer()));
       const thumb = await makeThumbnail(blob);
@@ -66,11 +76,7 @@ export async function importPack(pack, { categories, onProgress = () => {} }) {
   };
   await Promise.all(Array.from({ length: 4 }, worker));
 
-  // Importing again with other categories adds to what is there instead of replacing it.
-  try {
-    const res = await fetch(foundry.utils.getRoute(`${base}/index.json`.split("/").map(encodeURIComponent).join("/")) + `?v=${Date.now()}`, { cache: "no-store" });
-    if (res.ok) items.push(...mergeKept((await res.json()).items ?? [], items));
-  } catch (e) { /* first import of this pack */ }
+  items.push(...mergeKept(previous, items));
   items.sort((a, b) => a.p.localeCompare(b.p));
   const index = { id: meta.id, name: meta.name, author: meta.author ?? "", version: meta.version ?? "", fileName: pack.file.name, items };
   await uploadFile(base, "index.json", new Blob([JSON.stringify(index)], { type: "application/json" }), "application/json");
