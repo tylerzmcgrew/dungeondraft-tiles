@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Importing a pack again with different categories ticked (for example Patterns and Walls after importing only Objects) now adds to the pack. Before, it replaced the pack's index, so the earlier objects disappeared from the browser.
+
 ## 1.1.0
 
 - Adds a small public API (`game.modules.get("dungeondraft-tiles").api`) so companion modules, such as Dungeondraft Map Builder, can reuse the browser and on-demand unpacking. Nothing changes for normal use.

@@ -10,6 +10,12 @@ import { rememberPack } from "./packfiles.js";
 
 const isColorable = img => img.tags.some(t => /colou?rable/i.test(t)) || /(^|_)clr\b|colou?rable/i.test(img.file) || img.folders.some(f => /colou?rable/i.test(f));
 
+/** Items from an earlier import of the same pack that the new import does not replace. */
+export function mergeKept(oldItems, newItems) {
+  const fresh = new Set(newItems.map(i => i.p));
+  return oldItems.filter(i => !fresh.has(i.p));
+}
+
 /** Read a pack file and describe what it holds, without uploading anything. */
 export async function inspectPack(file) {
   const contents = await readPackContents(file);
@@ -60,6 +66,11 @@ export async function importPack(pack, { categories, onProgress = () => {} }) {
   };
   await Promise.all(Array.from({ length: 4 }, worker));
 
+  // Importing again with other categories adds to what is there instead of replacing it.
+  try {
+    const res = await fetch(foundry.utils.getRoute(`${base}/index.json`.split("/").map(encodeURIComponent).join("/")) + `?v=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) items.push(...mergeKept((await res.json()).items ?? [], items));
+  } catch (e) { /* first import of this pack */ }
   items.sort((a, b) => a.p.localeCompare(b.p));
   const index = { id: meta.id, name: meta.name, author: meta.author ?? "", version: meta.version ?? "", fileName: pack.file.name, items };
   await uploadFile(base, "index.json", new Blob([JSON.stringify(index)], { type: "application/json" }), "application/json");
