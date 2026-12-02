@@ -99,14 +99,19 @@ export async function loadPacks(infos) {
       root.querySelector("[data-a=choose]").addEventListener("click", async () => {
         if (!hasPicker()) return input.click();
         try {
-          const handles = await window.showOpenFilePicker({ multiple: true, types: [{ description: "Dungeondraft packs", accept: { "application/octet-stream": [".dungeondraft_pack", ".pck"] } }] });
+          const handles = await window.showOpenFilePicker({ multiple: true });
           const list = [];
           for (const h of handles) list.push({ file: await h.getFile(), handle: h });
           await adoptAll(list);
-        } catch (e) { /* cancelled */ }
+        } catch (e) {
+          if (e?.name === "AbortError") return; // the person cancelled
+          console.warn("dungeondraft-tiles: file picker failed, using the plain file chooser", e);
+          input.click();
+        }
       });
     }
   }).catch(() => null);
+  if (left().length) ui.notifications.warn(`Still missing the pack file for: ${left().map(i => i.name).join(", ")}.`);
   return !left().length;
 }
 

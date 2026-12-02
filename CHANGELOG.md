@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6
+
+- If the browser's file picker fails, the plain file chooser is used instead. Before, "Choose pack files…" could do nothing.
+- Closing the pack window with packs still missing now says which ones.
+
 ## 1.1.5
 
 - Pack files are asked for once, in one window that lists every pack you need, instead of one prompt per pack. You can choose several files at once.
