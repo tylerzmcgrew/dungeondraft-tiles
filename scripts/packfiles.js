@@ -25,33 +25,107 @@ export function loadedContents(slug) {
   return { file: s.file, ...s.contents, counts, fromLoaded: true };
 }
 
-/** Ask for the pack file. Resolves to a File or null. */
-async function askForFile(info, what) {
+// ---- remembered file handles (so a session needs a click, not a file chooser) ----
+const hasPicker = () => typeof window.showOpenFilePicker === "function";
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open("ddt-handles", 1); r.onupgradeneeded = () => r.result.createObjectStore("h"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function idbGet(k) { try { const db = await idb(); return await new Promise(res => { const q = db.transaction("h").objectStore("h").get(k); q.onsuccess = () => res(q.result ?? null); q.onerror = () => res(null); }); } catch (e) { return null; } }
+async function idbPut(k, v) { try { const db = await idb(); await new Promise(res => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) { /* not available */ } }
+
+/** Take the saved handle for a pack and, if the browser allows it, read the file. `ask` lets the browser show its permission prompt (needs a click). */
+async function fromSavedHandle(info, ask) {
+  const h = await idbGet(info.id);
+  if (!h) return null;
+  try {
+    let perm = await h.queryPermission({ mode: "read" });
+    if (perm !== "granted" && ask) perm = await h.requestPermission({ mode: "read" });
+    if (perm !== "granted") return null;
+    return { file: await h.getFile(), handle: h };
+  } catch (e) { return null; }
+}
+
+/** Read a chosen file and, if it is one of the wanted packs, keep it for this session. @returns the info it matched or null */
+async function adopt(file, handle, wanted) {
+  try {
+    const contents = await readPackContents(file);
+    const info = wanted.find(i => i.id === contents.meta.id);
+    if (!info) return null;
+    rememberPack(info.slug, file, contents);
+    if (handle) idbPut(info.id, handle);
+    return info;
+  } catch (e) { ui.notifications.error(`${file.name}: ${e.message}`); return null; }
+}
+
+/**
+ * Make the original pack files of these packs available for this session, asking once for all of them.
+ * @param {object[]} infos pack infos from library.js
+ * @returns {Promise<boolean>} true when every pack is loaded
+ */
+export async function loadPacks(infos) {
+  const wanted = infos.filter(i => !sessionPacks.has(i.slug));
+  if (!wanted.length) return true;
   const { DialogV2 } = foundry.applications.api;
   const esc = s => foundry.utils.escapeHTML(String(s));
-  return DialogV2.prompt({
-    window: { title: "Select the pack file" },
-    content: `<p>${what ? `To place <strong>${esc(what)}</strong>, ` : ""}Dungeondraft Asset Tiles needs the original pack file <code>${esc(info.fileName || info.name)}</code> once per session. Only the objects you place are copied into Foundry.</p>
-      <input type="file" name="pack" accept=".dungeondraft_pack,.pck">`,
-    ok: { label: "Use this file", callback: (ev, btn, dialog) => (dialog.element ?? btn.form).querySelector("input[type=file]")?.files?.[0] ?? null },
-    rejectClose: false
+  const left = () => wanted.filter(i => !sessionPacks.has(i.slug));
+
+  // saved files the browser still lets us read without asking
+  for (const i of wanted) { const r = await fromSavedHandle(i, false); if (r) await adopt(r.file, r.handle, [i]); }
+  if (!left().length) return true;
+
+  await DialogV2.wait({
+    window: { title: "Select the pack files" },
+    content: `<p>Dungeondraft Asset Tiles needs the original pack files once per session. Only the objects you place are copied into Foundry.</p>
+      <ul class="ddt-need">${wanted.map(i => `<li data-id="${esc(i.id)}"><span class="ddt-mark"></span> <strong>${esc(i.name)}</strong> <small>${esc(i.fileName || "")}</small></li>`).join("")}</ul>
+      <p><button type="button" data-a="saved"><i class="fa-solid fa-clock-rotate-left"></i> Use the files I chose before</button>
+      <button type="button" data-a="choose"><i class="fa-solid fa-folder-open"></i> Choose pack files…</button></p>
+      <input type="file" class="ddt-fallback" accept=".dungeondraft_pack,.pck" multiple hidden>`,
+    buttons: [{ action: "done", label: "Continue", default: true }],
+    rejectClose: false,
+    render: (event, dialog) => {
+      const root = dialog.element;
+      const refresh = () => {
+        for (const li of root.querySelectorAll(".ddt-need li")) li.querySelector(".ddt-mark").textContent = sessionPacks.has(wanted.find(i => i.id === li.dataset.id)?.slug) ? "✓" : "○";
+        if (!left().length) dialog.close();
+      };
+      const adoptAll = async list => { for (const f of list) await adopt(f.file ?? f, f.handle, left()); refresh(); };
+      refresh();
+      root.querySelector("[data-a=saved]").addEventListener("click", async () => {
+        const got = [];
+        for (const i of left()) { const r = await fromSavedHandle(i, true); if (r) got.push(r); }
+        if (!got.length) ui.notifications.info("No saved files could be opened. Choose the pack files instead.");
+        await adoptAll(got);
+      });
+      const input = root.querySelector(".ddt-fallback");
+      input.addEventListener("change", () => adoptAll([...input.files]));
+      root.querySelector("[data-a=choose]").addEventListener("click", async () => {
+        if (!hasPicker()) return input.click();
+        try {
+          const handles = await window.showOpenFilePicker({ multiple: true, types: [{ description: "Dungeondraft packs", accept: { "application/octet-stream": [".dungeondraft_pack", ".pck"] } }] });
+          const list = [];
+          for (const h of handles) list.push({ file: await h.getFile(), handle: h });
+          await adoptAll(list);
+        } catch (e) { /* cancelled */ }
+      });
+    }
   }).catch(() => null);
+  return !left().length;
 }
 
 /** Make sure the pack is available this session. @returns the session entry or null */
-export async function loadPackFile(info, what) {
-  if (sessionPacks.has(info.slug)) return sessionPacks.get(info.slug);
-  const file = await askForFile(info, what);
-  if (!file) return null;
-  try {
-    const contents = await readPackContents(file);
-    if (contents.meta.id !== info.id) throw new Error(`That file is "${contents.meta.name}", not "${info.name}".`);
-    rememberPack(info.slug, file, contents);
-    return sessionPacks.get(info.slug);
-  } catch (e) {
-    ui.notifications.error(e.message);
-    return null;
+export async function loadPackFile(info) {
+  if (!sessionPacks.has(info.slug)) await loadPacks([info]);
+  return sessionPacks.get(info.slug) ?? null;
+}
+
+/** Make sure several assets exist in the data folder, asking for each pack file only once. */
+export async function ensureAssets(items) {
+  const infos = new Map();
+  for (const it of items) {
+    if (infos.has(it.pack) || await fileExists(it.src)) continue;
+    const info = await getPackInfo(it.pack);
+    if (info) infos.set(it.pack, info);
   }
+  if (infos.size) await loadPacks([...infos.values()]);
+  return (await Promise.all(items.map(ensureAsset))).every(Boolean);
 }
 
 /**
@@ -65,7 +139,7 @@ export function ensureAsset(item) {
       if (await fileExists(item.src)) return true;
       const info = await getPackInfo(item.pack);
       if (!info) { ui.notifications.error("That pack is no longer imported."); return false; }
-      const pack = await loadPackFile(info, item.name);
+      const pack = await loadPackFile(info);
       if (!pack) return false;
       const img = pack.byOrig.get(item.orig);
       if (!img) { ui.notifications.error(`"${item.name}" was not found in the pack file. Is it the same version?`); return false; }

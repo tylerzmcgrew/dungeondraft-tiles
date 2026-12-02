@@ -2,7 +2,7 @@ import { MOD } from "./constants.js";
 import { mountBrowser } from "./browser-ui.js";
 import { loadLibrary, discoverPacks, getHidden, setHidden, refreshPacks } from "./library.js";
 import { inspectPack, importPack } from "./importer.js";
-import { loadPackFile, hasPackLoaded, loadedContents } from "./packfiles.js";
+import { loadPackFile, loadPacks, hasPackLoaded, loadedContents } from "./packfiles.js";
 import { Brush } from "./brush.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -89,7 +89,7 @@ export class ManagerApp extends PlainApp {
       </div>
       <div class="ddt-list ddt-pending"></div>
       <div class="ddt-progress" hidden><progress value="0" max="1"></progress><div class="ddt-note ddt-ptext"></div></div>
-      <div><h3>Packs in this world</h3><div class="ddt-list ddt-installed"></div></div>
+      <div><h3>Packs in this world</h3><div class="ddt-loadall" ${installed.some(p => !hasPackLoaded(p.slug)) ? "" : "hidden"}><button type="button" data-act="loadall"><i class="fa-solid fa-file-circle-check"></i> Load all pack files</button></div><div class="ddt-list ddt-installed"></div></div>
       <div class="ddt-hiddenbox" ${hiddenPacks.length ? "" : "hidden"}><h3>Hidden in this world</h3><div class="ddt-list ddt-hiddenlist"></div></div>
       <div class="ddt-footer" ${this.pending.length ? "" : "hidden"}>
         <button type="button" data-act="selall" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-square-check"></i> Select all</button>
@@ -102,6 +102,7 @@ export class ManagerApp extends PlainApp {
       ev.currentTarget.innerHTML = `<i class="fa-solid fa-square-check"></i> ${all ? "Select all" : "Deselect all"}`;
     });
     root.querySelector("[data-act=impall]").addEventListener("click", () => this.runAll());
+    root.querySelector("[data-act=loadall]")?.addEventListener("click", async () => { await loadPacks(installed.filter(p => !hasPackLoaded(p.slug))); this.draw(); });
     const pend = root.querySelector(".ddt-pending");
     this.pending.forEach((p, idx) => {
       const row = document.createElement("div");

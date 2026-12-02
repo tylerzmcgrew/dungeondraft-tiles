@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.5
+
+- Pack files are asked for once, in one window that lists every pack you need, instead of one prompt per pack. You can choose several files at once.
+- The files you choose are remembered by the browser, so next session "Use the files I chose before" loads them with one click and no file chooser (the browser may show an Allow prompt).
+- The pack window has a **Load all pack files** button.
+
 ## 1.1.4
 
 - Importing a pack again skips images that are already imported, so re-importing (or ticking Select all) only does the new work.
