@@ -4,7 +4,7 @@
  */
 import { MOD } from "./constants.js";
 import { readPackContents, readPackFile } from "./pck.js";
-import { getPackList } from "./library.js";
+import { getPackInfo } from "./library.js";
 import { uploadTo, fileExists, markExists } from "./files.js";
 
 const sessionPacks = new Map(); // slug -> { file, byOrig: Map<originalPath, image> }
@@ -54,7 +54,7 @@ export function ensureAsset(item) {
   if (!pending.has(item.src)) {
     const p = (async () => {
       if (await fileExists(item.src)) return true;
-      const info = getPackList().find(x => x.slug === item.pack);
+      const info = await getPackInfo(item.pack);
       if (!info) { ui.notifications.error("That pack is no longer imported."); return false; }
       const pack = await loadPackFile(info, item.name);
       if (!pack) return false;

@@ -24,6 +24,14 @@ export function uploadTo(path, blob, type) {
   return uploadFile(path.slice(0, i), path.slice(i + 1), blob, type);
 }
 
+/** Sub-folders of a data folder (full paths). Empty if the folder does not exist. */
+export async function browseDir(path) {
+  try {
+    const res = await FP().browse("data", path, {});
+    return res?.dirs ?? [];
+  } catch (e) { return []; }
+}
+
 const seen = new Map();
 /** Does this file exist in the data folder? (cached once it does) */
 export async function fileExists(path) {

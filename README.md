@@ -1,6 +1,6 @@
 # Dungeondraft Asset Tiles
 
-**Version 1.0.0** · Foundry VTT V14
+**Version 1.0.1** · Foundry VTT V14
 
 Use the objects from Dungeondraft asset packs (`.dungeondraft_pack`) in Foundry as normal, placeable **Tiles**, with a searchable browser in the style of the Mass Edit preset browser.
 
@@ -44,7 +44,8 @@ Objects marked with a palette icon are Dungeondraft "colorable" objects. The col
 - **Original pack files are needed.** Importing a pack stores only previews and a search index. The first time you place an object, the module asks you to pick the original `.dungeondraft_pack` file (once per session) and copies that one image into Foundry. Keep your pack files.
 - **Only images and tags are converted.** Dungeondraft shadows, layers, and wall or portal behavior are not. Paths, patterns, terrain, walls and so on can be imported but become ordinary image tiles.
 - **Previews are low-resolution** while you brush. The placed tile uses the full image.
-- **Removing a pack** hides it from the browser; the files stay in your data folder. Delete the folder yourself to free the space. Do not delete files that placed tiles use.
+- **Packs are shared by every world.** They live in the import folder in your Foundry data, so a pack you import once shows up in all your worlds (keep the "Import folder" setting the same in each). The Packs window can hide a pack in one world without affecting the others.
+- **Hiding a pack** only hides it from the browser; the files stay in your data folder. Delete the folder yourself to free the space. Do not delete files that placed tiles use.
 - **Self-hosted Foundry.** Tested on a self-hosted Foundry V14. The module uploads files into the data folder with Foundry's file API, which may behave differently on hosted services such as The Forge.
 - Packs are only read in your browser. Nothing is sent anywhere except your own Foundry data folder.
 

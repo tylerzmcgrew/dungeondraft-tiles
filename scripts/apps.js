@@ -1,6 +1,6 @@
 import { MOD } from "./constants.js";
 import { mountBrowser } from "./browser-ui.js";
-import { loadLibrary, getPackList, setPackList } from "./library.js";
+import { loadLibrary, discoverPacks, getHidden, setHidden, refreshPacks } from "./library.js";
 import { inspectPack, importPack } from "./importer.js";
 import { loadPackFile, hasPackLoaded } from "./packfiles.js";
 import { Brush } from "./brush.js";
@@ -44,7 +44,7 @@ export class BrowserApp extends PlainApp {
   }
 
   /** Drop the loaded library so the next render re-reads the packs. */
-  reload() { this._mounted = false; return this.render(); }
+  reload() { refreshPacks(); this._mounted = false; return this.render(); }
 
   async _onClose(options) { this._ui?.destroy(); return super._onClose?.(options); }
 
@@ -65,7 +65,8 @@ export class ManagerApp extends PlainApp {
 
   async _onRender(context, options) {
     await super._onRender?.(context, options);
-    this.draw();
+    refreshPacks();
+    await this.draw();
   }
 
   static open() {
@@ -73,10 +74,11 @@ export class ManagerApp extends PlainApp {
     return app.render({ force: true });
   }
 
-  draw() {
+  async draw() {
     const root = this.mountEl;
     if (!root) return;
-    const installed = getPackList();
+    const all = await discoverPacks();
+    const installed = all.filter(p => !p.hidden), hiddenPacks = all.filter(p => p.hidden);
     const folder = game.settings.get(MOD, "folder") || "dungeondraft-packs";
     root.className = "ddt-mount ddt-manager";
     root.innerHTML = `
@@ -87,7 +89,8 @@ export class ManagerApp extends PlainApp {
       </div>
       <div class="ddt-list ddt-pending"></div>
       <div class="ddt-progress" hidden><progress value="0" max="1"></progress><div class="ddt-note ddt-ptext"></div></div>
-      <div><h3>Imported packs</h3><div class="ddt-list ddt-installed"></div></div>`;
+      <div><h3>Packs in this world</h3><div class="ddt-list ddt-installed"></div></div>
+      <div class="ddt-hiddenbox" ${hiddenPacks.length ? "" : "hidden"}><h3>Hidden in this world</h3><div class="ddt-list ddt-hiddenlist"></div></div>`;
     const pend = root.querySelector(".ddt-pending");
     this.pending.forEach((p, idx) => {
       const row = document.createElement("div");
@@ -110,19 +113,32 @@ export class ManagerApp extends PlainApp {
       row.className = "ddt-pack";
       row.innerHTML = `<div class="grow"><strong>${esc(p.name)}</strong><small>${esc(p.author ?? "")} · ${p.count} images · ${esc(p.path)}</small></div>
         <button type="button" data-act="load" title="Select the pack file now so placing objects does not ask for it"${hasPackLoaded(p.slug) ? " disabled" : ""}><i class="fa-solid fa-file-circle-check"></i> ${hasPackLoaded(p.slug) ? "Pack file ready" : "Load pack file"}</button>
-        <button type="button" data-act="remove" title="Remove from the browser (files stay in your data folder)"><i class="fa-solid fa-trash"></i></button>`;
+        <button type="button" data-act="remove" title="Hide from this world (files stay in your data folder, other worlds still see it)"><i class="fa-solid fa-trash"></i></button>`;
       row.querySelector("[data-act=load]").addEventListener("click", async () => { if (await loadPackFile(p)) this.draw(); });
       row.querySelector("[data-act=remove]").addEventListener("click", async () => {
         const ok = await foundry.applications.api.DialogV2.confirm({
-          window: { title: "Remove pack" },
-          content: `<p>Remove <strong>${esc(p.name)}</strong> from the browser? Tiles already placed keep working. Previews and any unpacked images stay in <code>${esc(p.path)}</code>; delete that folder in the file browser to free the space (tiles using those images would break).</p>`
+          window: { title: "Hide pack" },
+          content: `<p>Hide <strong>${esc(p.name)}</strong> in this world? Tiles already placed keep working. The pack stays in <code>${esc(p.path)}</code> and other worlds will still show it. You can bring it back below. To free the space, delete that folder in the file browser (tiles using its images would break).</p>`
         });
         if (!ok) return;
-        await setPackList(getPackList().filter(x => x.slug !== p.slug));
+        await setHidden([...getHidden(), p.slug]);
         this.draw();
         foundry.applications.instances.get("ddt-browser")?.reload();
       });
       inst.append(row);
+    }
+    const hl = root.querySelector(".ddt-hiddenlist");
+    for (const p of hiddenPacks) {
+      const row = document.createElement("div");
+      row.className = "ddt-pack";
+      row.innerHTML = `<div class="grow"><strong>${esc(p.name)}</strong><small>${p.count} images · ${esc(p.path)}</small></div>
+        <button type="button" data-act="restore"><i class="fa-solid fa-eye"></i> Show</button>`;
+      row.querySelector("[data-act=restore]").addEventListener("click", async () => {
+        await setHidden(getHidden().filter(x => x !== p.slug));
+        this.draw();
+        foundry.applications.instances.get("ddt-browser")?.reload();
+      });
+      hl.append(row);
     }
     root.querySelector(".ddt-file").addEventListener("change", async ev => {
       const files = [...ev.currentTarget.files];

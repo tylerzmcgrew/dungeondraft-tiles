@@ -4,7 +4,7 @@
  */
 import { MOD } from "./constants.js";
 import { readPackContents, readPackFile, imageSize, safeSegment, prettyName } from "./pck.js";
-import { getPackList, setPackList } from "./library.js";
+import { importRoot, getHidden, setHidden, refreshPacks } from "./library.js";
 import { uploadTo, uploadFile, makeThumbnail } from "./files.js";
 import { rememberPack } from "./packfiles.js";
 
@@ -23,7 +23,7 @@ export async function inspectPack(file) {
  * @param {{categories:string[], onProgress?:(done:number,total:number,label:string)=>void}} opts
  */
 export async function importPack(pack, { categories, onProgress = () => {} }) {
-  const root = (game.settings.get(MOD, "folder") || "dungeondraft-packs").replace(/^\/+|\/+$/g, "");
+  const root = importRoot();
   const { meta } = pack;
   const chosen = pack.images.filter(i => categories.includes(i.category));
   if (!chosen.length) throw new Error("Nothing selected to import.");
@@ -61,17 +61,12 @@ export async function importPack(pack, { categories, onProgress = () => {} }) {
   await Promise.all(Array.from({ length: 4 }, worker));
 
   items.sort((a, b) => a.p.localeCompare(b.p));
-  const index = { id: meta.id, name: meta.name, author: meta.author ?? "", version: meta.version ?? "", items };
+  const index = { id: meta.id, name: meta.name, author: meta.author ?? "", version: meta.version ?? "", fileName: pack.file.name, items };
   await uploadFile(base, "index.json", new Blob([JSON.stringify(index)], { type: "application/json" }), "application/json");
   onProgress(total, total, "index.json");
 
-  const list = getPackList().filter(p => p.slug !== slug);
-  list.push({
-    slug, id: meta.id, name: meta.name, author: meta.author ?? "", fileName: pack.file.name,
-    path: base, count: items.length, stamp: Date.now()
-  });
-  list.sort((a, b) => a.name.localeCompare(b.name));
-  await setPackList(list);
+  if (getHidden().includes(slug)) await setHidden(getHidden().filter(x => x !== slug)); // importing again shows it
+  refreshPacks();
   rememberPack(slug, pack.file, pack); // placing from this pack won't ask for the file again this session
   return { slug, count: items.length };
 }

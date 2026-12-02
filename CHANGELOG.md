@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Imported packs are now shared by every world. The module finds them by looking in the import folder, so a pack imported in one world shows up in your other worlds without importing again. Before, the list was kept per world.
+- The pack window's trash button now hides a pack in the current world only, and a "Hidden in this world" list lets you show it again. Other worlds are not affected.
+- Packs imported with 1.0.0 keep working; they are found automatically.
+
 ## 1.0.0
 
 First release. Requires Foundry V14.

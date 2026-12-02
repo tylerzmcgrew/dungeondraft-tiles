@@ -5,7 +5,7 @@ import { registerDrop } from "./tiles.js";
 Hooks.once("init", () => {
   game.settings.register(MOD, "folder", {
     name: "Import folder",
-    hint: "Folder in your Foundry data where imported pack images are stored. Applies to packs imported from now on.",
+    hint: "Folder in your Foundry data where imported packs are stored. Every world that uses the same folder sees the same imported packs, so keep this the same in each world.",
     scope: "world", config: true, type: String, default: "dungeondraft-packs"
   });
   game.settings.register(MOD, "pxPerSquare", {
@@ -18,7 +18,8 @@ Hooks.once("init", () => {
     hint: "Snap the top-left corner of a placed tile to the grid. Hold Shift while dropping to do the opposite.",
     scope: "client", config: true, type: Boolean, default: false
   });
-  game.settings.register(MOD, "packs", { scope: "world", config: false, type: Array, default: [] });
+  game.settings.register(MOD, "packs", { scope: "world", config: false, type: Array, default: [] }); // older per-world list, only read
+  game.settings.register(MOD, "hidden", { scope: "world", config: false, type: Array, default: [] });
   game.settings.registerMenu(MOD, "manager", {
     name: "Dungeondraft packs",
     label: "Import / manage packs",
