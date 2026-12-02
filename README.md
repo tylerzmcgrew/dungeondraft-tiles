@@ -1,6 +1,6 @@
 # Dungeondraft Asset Tiles
 
-**Version 1.1.1** · Foundry VTT V14
+**Version 1.1.2** · Foundry VTT V14
 
 Use the objects from Dungeondraft asset packs (`.dungeondraft_pack`) in Foundry as normal, placeable **Tiles**, with a searchable browser in the style of the Mass Edit preset browser.
 

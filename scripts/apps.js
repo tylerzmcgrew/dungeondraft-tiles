@@ -2,7 +2,7 @@ import { MOD } from "./constants.js";
 import { mountBrowser } from "./browser-ui.js";
 import { loadLibrary, discoverPacks, getHidden, setHidden, refreshPacks } from "./library.js";
 import { inspectPack, importPack } from "./importer.js";
-import { loadPackFile, hasPackLoaded } from "./packfiles.js";
+import { loadPackFile, hasPackLoaded, loadedContents } from "./packfiles.js";
 import { Brush } from "./brush.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -96,7 +96,7 @@ export class ManagerApp extends PlainApp {
       const row = document.createElement("div");
       row.className = "ddt-pack";
       const cats = Object.entries(p.counts).map(([c, n]) =>
-        `<label><input type="checkbox" data-cat="${esc(c)}" ${c === "objects" ? "checked" : ""}> ${esc(c)} (${n})</label>`).join("");
+        `<label><input type="checkbox" data-cat="${esc(c)}" ${(p.fromLoaded ? c !== "objects" : c === "objects") ? "checked" : ""}> ${esc(c)} (${n})</label>`).join("");
       row.innerHTML = `<div class="grow"><strong>${esc(p.meta.name)}</strong><small>${esc(p.meta.author ?? "")}</small>
         <div class="ddt-cats-pick">${cats}</div></div>
         <button type="button" data-act="import" ${this.busy ? "disabled" : ""}><i class="fa-solid fa-download"></i> Import</button>`;
@@ -112,8 +112,15 @@ export class ManagerApp extends PlainApp {
       const row = document.createElement("div");
       row.className = "ddt-pack";
       row.innerHTML = `<div class="grow"><strong>${esc(p.name)}</strong><small>${esc(p.author ?? "")} · ${p.count} images · ${esc(p.path)}</small></div>
+        <button type="button" data-act="more" title="Import other kinds of assets (floors, walls, ...) from the loaded pack file"${hasPackLoaded(p.slug) ? "" : " hidden"}><i class="fa-solid fa-layer-group"></i> Add floors &amp; more</button>
         <button type="button" data-act="load" title="Select the pack file now so placing objects does not ask for it"${hasPackLoaded(p.slug) ? " disabled" : ""}><i class="fa-solid fa-file-circle-check"></i> ${hasPackLoaded(p.slug) ? "Pack file ready" : "Load pack file"}</button>
         <button type="button" data-act="remove" title="Hide from this world (files stay in your data folder, other worlds still see it)"><i class="fa-solid fa-trash"></i></button>`;
+      row.querySelector("[data-act=more]").addEventListener("click", () => {
+        const c = loadedContents(p.slug);
+        if (!c) return ui.notifications.warn("Load the pack file first.");
+        this.pending = [c];
+        this.draw();
+      });
       row.querySelector("[data-act=load]").addEventListener("click", async () => { if (await loadPackFile(p)) this.draw(); });
       row.querySelector("[data-act=remove]").addEventListener("click", async () => {
         const ok = await foundry.applications.api.DialogV2.confirm({
@@ -143,6 +150,7 @@ export class ManagerApp extends PlainApp {
     root.querySelector(".ddt-file").addEventListener("change", async ev => {
       const files = [...ev.currentTarget.files];
       this.pending = [];
+      if (files.length) root.querySelector(".ddt-pending").innerHTML = `<div class="ddt-note">Reading ${esc(files.map(f => f.name).join(", "))}… large packs can take a minute.</div>`;
       for (const f of files) {
         try { this.pending.push(await inspectPack(f)); }
         catch (e) { ui.notifications.error(`${f.name}: ${e.message}`); }

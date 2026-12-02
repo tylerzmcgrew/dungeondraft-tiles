@@ -13,7 +13,16 @@ const pending = new Map();      // src -> Promise<boolean>
 export const hasPackLoaded = slug => sessionPacks.has(slug);
 
 export function rememberPack(slug, file, contents) {
-  sessionPacks.set(slug, { file, byOrig: new Map(contents.images.map(i => [i.rel, i])) });
+  sessionPacks.set(slug, { file, contents, byOrig: new Map(contents.images.map(i => [i.rel, i])) });
+}
+
+/** What inspectPack() returned for a pack whose file is loaded this session, or null. */
+export function loadedContents(slug) {
+  const s = sessionPacks.get(slug);
+  if (!s?.contents) return null;
+  const counts = {};
+  for (const i of s.contents.images) counts[i.category] = (counts[i.category] ?? 0) + 1;
+  return { file: s.file, ...s.contents, counts, fromLoaded: true };
 }
 
 /** Ask for the pack file. Resolves to a File or null. */

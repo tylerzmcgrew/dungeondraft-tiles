@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- New "Add floors & more" button on a pack whose file is already loaded: import patterns, terrain, walls and other kinds without choosing the file again.
+- The pack window now says "Reading…" while it opens a large pack file.
+
 ## 1.1.1
 
 - Importing a pack again with different categories ticked (for example Patterns and Walls after importing only Objects) now adds to the pack. Before, it replaced the pack's index, so the earlier objects disappeared from the browser.
