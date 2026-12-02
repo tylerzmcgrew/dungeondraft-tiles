@@ -76,6 +76,10 @@ https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/latest/download/modu
 
 Open an issue at <https://github.com/tylerzmcgrew/dungeondraft-tiles/issues> with your Foundry version, active modules and any console (F12) errors.
 
+## AI assistance
+
+This module was written with AI assistance (Claude, by Anthropic). The author describes what it should do, tests it in Foundry and maintains it.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
