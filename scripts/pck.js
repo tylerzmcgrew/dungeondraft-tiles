@@ -55,6 +55,7 @@ export async function readPackIndex(blob) {
 
 /** Read one file out of the pack as a Blob. */
 export function readPackFile(blob, entry, type = "") {
+  if (typeof blob.readRange === "function") return blob.readRange(entry.offset, entry.offset + entry.size, type); // a file read over the network: a promise of a Blob
   return blob.slice(entry.offset, entry.offset + entry.size, type);
 }
 

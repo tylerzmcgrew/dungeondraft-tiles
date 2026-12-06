@@ -12,6 +12,11 @@ Hooks.once("init", () => {
     hint: "Folder in your Foundry data where imported packs are stored. Every world that uses the same folder sees the same imported packs, so keep this the same in each world.",
     scope: "world", config: true, type: String, default: "dungeondraft-packs"
   });
+  game.settings.register(MOD, "packFileFolder", {
+    name: "Pack file folder",
+    hint: "Where the original .dungeondraft_pack files are kept: a folder inside your Foundry data (for example a link to the folder where you keep your packs, or a folder you uploaded them to), or a web address that serves them. When a pack is found there it is opened without asking you to choose it. Leave empty to turn this off.",
+    scope: "world", config: true, type: String, default: "dungeondraft-packfiles"
+  });
   game.settings.register(MOD, "pxPerSquare", {
     name: "Pixels per grid square in packs",
     hint: "How many pixels of an object image equal one grid square. Dungeondraft uses 256, so a 256 px wide object covers one square on your scene.",

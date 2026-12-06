@@ -5,7 +5,7 @@
 import { MOD } from "./constants.js";
 import { readPackContents, readPackFile } from "./pck.js";
 import { getPackInfo } from "./library.js";
-import { uploadTo, fileExists, markExists } from "./files.js";
+import { uploadTo, fileExists, markExists, browseFiles } from "./files.js";
 
 const sessionPacks = new Map(); // slug -> { file, byOrig: Map<originalPath, image> }
 const pending = new Map();      // src -> Promise<boolean>
@@ -43,6 +43,53 @@ async function fromSavedHandle(info, ask) {
   } catch (e) { return null; }
 }
 
+// ---- pack files kept in a folder of Foundry's data (a symlink to wherever the packs really are) ----
+/** A pack file read from Foundry's server a piece at a time, so a 1 GB pack is never loaded whole. Looks like a Blob to the pack reader. */
+class RemoteFile {
+  constructor(url, name, size) { this.url = url; this.name = name; this.size = size; }
+  slice(a, b) { return { arrayBuffer: () => this.range(a, b) }; }
+  async range(a, b) {
+    if (b <= a) return new ArrayBuffer(0);
+    const r = await fetch(this.url, { headers: { Range: `bytes=${a}-${b - 1}` }, cache: "no-store" });
+    if (r.status === 206) return r.arrayBuffer();
+    if (!r.ok) throw new Error(`Could not read ${this.name} (${r.status}).`);
+    return (await r.arrayBuffer()).slice(a, b); // a server that ignores ranges sent the whole file
+  }
+  async readRange(a, b, type = "") { return new Blob([await this.range(a, b)], { type }); }
+}
+
+// a folder of Foundry's data ("Assets/packs"), or a web address ("https://example.com/packs") for packs kept on a storage service
+const packFolder = () => {
+  try { const v = String(game.settings.get(MOD, "packFileFolder") ?? "").trim().replace(/\/+$/, ""); return /^https?:\/\//i.test(v) ? v : v.replace(/^\/+/, ""); } catch (e) { return ""; }
+};
+const isWeb = p => /^https?:\/\//i.test(p);
+const enc = seg => { try { return encodeURIComponent(decodeURIComponent(seg)); } catch (e) { return encodeURIComponent(seg); } };
+const urlOf = path => (isWeb(path) ? path.split("/").map((seg, i) => (i < 3 ? seg : enc(seg))).join("/") : foundry.utils.getRoute(path.split("/").map(enc).join("/")));
+
+/** Open one file of the pack folder. Reads it in pieces when the server allows, otherwise downloads it. null if it is not there. */
+async function openRemote(path) {
+  try {
+    const url = urlOf(path), r = await fetch(url, { headers: { Range: "bytes=0-0" }, cache: "no-store" });
+    const name = path.split("/").pop();
+    if (r.status === 206) { const total = Number(/\/(\d+)\s*$/.exec(r.headers.get("Content-Range") ?? "")?.[1]); if (total > 0) return new RemoteFile(url, name, total); }
+    if (!r.ok) return null;
+    return new File([await (await fetch(url, { cache: "no-store" })).blob()], name);
+  } catch (e) { return null; }
+}
+
+let folderListing = null;
+/** Look for the original file of a pack in the pack folder: by the name it was imported with, then by looking at every file there. */
+async function fromDataFolder(info) {
+  const dir = packFolder(); if (!dir) return null;
+  const tried = new Set();
+  const attempt = async path => { tried.add(path); const f = await openRemote(path); if (!f) return false; return !!(await adopt(f, null, [info])); };
+  if (info.fileName && await attempt(`${dir}/${info.fileName}`)) return true;
+  if (isWeb(dir)) return false; // a web address cannot be listed: only the name the pack was imported with is tried
+  folderListing ??= await browseFiles(dir);
+  for (const path of folderListing) if (!tried.has(path) && await attempt(path)) return true;
+  return false;
+}
+
 /** Read a chosen file and, if it is one of the wanted packs, keep it for this session. @returns the info it matched or null */
 async function adopt(file, handle, wanted) {
   try {
@@ -70,10 +117,13 @@ export async function loadPacks(infos) {
   // saved files the browser still lets us read without asking
   for (const i of wanted) { const r = await fromSavedHandle(i, false); if (r) await adopt(r.file, r.handle, [i]); }
   if (!left().length) return true;
+  for (const i of left()) await fromDataFolder(i); // packs kept in the pack folder of Foundry's data need no questions
+  if (!left().length) return true;
 
   await DialogV2.wait({
     window: { title: "Select the pack files" },
     content: `<p>Dungeondraft Asset Tiles needs the original pack files once per session. Only the objects you place are copied into Foundry.</p>
+      <p><small>To never be asked: link the folder that holds your packs into Foundry's Data folder as <code>${esc(packFolder() || "dungeondraft-packfiles")}</code> (see the module's README).</small></p>
       <ul class="ddt-need">${wanted.map(i => `<li data-id="${esc(i.id)}"><span class="ddt-mark"></span> <strong>${esc(i.name)}</strong> <small>${esc(i.fileName || "")}</small></li>`).join("")}</ul>
       <p><button type="button" data-a="saved"><i class="fa-solid fa-clock-rotate-left"></i> Use the files I chose before</button>
       <button type="button" data-a="choose"><i class="fa-solid fa-folder-open"></i> Choose pack files…</button></p>
@@ -130,7 +180,9 @@ export async function ensureAssets(items) {
     if (info) infos.set(it.pack, info);
   }
   if (infos.size) await loadPacks([...infos.values()]);
-  return (await Promise.all(items.map(ensureAsset))).every(Boolean);
+  // a pack whose file was not given is not asked for again, once for every object
+  const results = await Promise.all(items.map(async it => (infos.has(it.pack) && !hasPackLoaded(infos.get(it.pack).slug) && !(await fileExists(it.src)) ? false : ensureAsset(it))));
+  return results.every(Boolean);
 }
 
 /**
@@ -148,7 +200,7 @@ export function ensureAsset(item) {
       if (!pack) return false;
       const img = pack.byOrig.get(item.orig);
       if (!img) { ui.notifications.error(`"${item.name}" was not found in the pack file. Is it the same version?`); return false; }
-      await uploadTo(item.src, readPackFile(pack.file, img.entry, img.type), img.type);
+      await uploadTo(item.src, await readPackFile(pack.file, img.entry, img.type), img.type);
       markExists(item.src);
       return true;
     })().finally(() => pending.delete(item.src));

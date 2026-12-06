@@ -32,6 +32,14 @@ export async function browseDir(path) {
   } catch (e) { return []; }
 }
 
+/** Pack files (.dungeondraft_pack, .pck) in a data folder (full paths). Empty if the folder does not exist. */
+export async function browseFiles(path) {
+  try {
+    const res = await FP().browse("data", path, { extensions: [".dungeondraft_pack", ".pck"] });
+    return (res?.files ?? []).map(f => decodeURIComponent(f));
+  } catch (e) { return []; }
+}
+
 const seen = new Map();
 /** Does this file exist in the data folder? (cached once it does) */
 export async function fileExists(path) {

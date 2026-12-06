@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- New setting **Pack file folder** (default `dungeondraft-packfiles`). When a pack's original file is in that folder of your Foundry data (or at that web address), the module opens it by itself and no longer asks you to choose it each session. A link from that name to wherever you keep your packs means no copy and no extra disk space. Large packs are read in small pieces. If the file is not found, the "Select the pack files" window appears as before. See the README for setup on Linux, macOS and Windows.
+- Fixed: when no pack file was chosen, the window could come up again for every object that needed the pack. After a pack is declined, objects from it now fail quietly together.
+
 ## 1.2.1
 - Fixed placed tiles landing half their size up and to the left of the cursor on Foundry v14. Tiles are now created with an explicit centre anchor and the centre position.
 

@@ -34,9 +34,23 @@ Objects marked with a palette icon are Dungeondraft "colorable" objects. The col
 | Setting | Description | Default |
 | --- | --- | --- |
 | Import folder | Where imported images are stored in your data folder. | `dungeondraft-packs` |
+| Pack file folder | Where the original `.dungeondraft_pack` files are found without asking you (see below). Empty turns it off. | `dungeondraft-packfiles` |
 | Pixels per grid square in packs | Image pixels that equal one grid square. | 256 |
 | Snap dropped tiles to the grid | Snap the tile's top-left corner to the grid. Hold Shift to do the opposite. | Off |
 | Import / manage packs | Opens the import window; you can also remove packs here. | |
+
+## Not being asked for the pack files
+
+The module needs a pack's original file the first time you place one of its objects. A browser cannot read your disk by itself, so by default it asks you to choose the file once per session. To skip that, let Foundry serve the files. Set **Pack file folder** to one of these:
+
+- **A folder in your Foundry data.** Keep your packs wherever you like and make a link to that folder inside Foundry's Data folder, named like the setting. The packs are not copied, so this uses no extra disk space.
+  - Linux and macOS: `ln -s "/path/to/your/packs" "/path/to/FoundryVTT/Data/dungeondraft-packfiles"`
+  - Windows (command prompt as administrator): `mklink /D "C:\path\to\FoundryVTT\Data\dungeondraft-packfiles" "D:\your\packs"`
+  - On a hosted Foundry you cannot make links: upload the pack files into a folder of your data instead (if the host allows that file type) and put that folder in the setting.
+  - You can use any folder name; change the setting to match (for example `Assets/packs`).
+- **A web address** (starting with `http`) of a folder that serves your pack files, with the right cross-origin settings.
+
+The pack is found by the file name it was imported with, or by looking at the files in the folder. Packs found this way are read in small pieces, so even a very large pack is not loaded whole. A pack that is not found still asks you to choose it as before.
 
 ## Notes and limits
 
