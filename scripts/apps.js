@@ -85,7 +85,7 @@ export class ManagerApp extends PlainApp {
     root.innerHTML = `
       <div>
         <h3>Import a pack</h3>
-        <p class="ddt-note">Choose one or more <code>.dungeondraft_pack</code> files. Only a small preview of each image and a search index are saved to <code>${esc(folder)}/</code>. A full-size image is copied there the first time you place that object.</p>
+        <p class="ddt-note">Choose one or more <code>.dungeondraft_pack</code> files. A search index and a small preview of each image are saved to <code>${esc(folder)}/</code>. With the box below ticked, the full-size images are copied too; otherwise each one is copied the first time you place that object.</p>
         <input type="file" class="ddt-file" accept=".dungeondraft_pack,.pck" multiple ${this.busy ? "disabled" : ""}>
         <label class="ddt-unpack"><input type="checkbox" data-act="unpack" ${this.unpack ? "checked" : ""}> Copy the full-size images into Foundry now (uses more disk space, but the pack file is never asked for again)</label>
       </div>

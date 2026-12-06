@@ -1,16 +1,16 @@
 # Dungeondraft Asset Tiles
 
-**Version 1.1.6** · Foundry VTT V14
+**Version 1.3.0** · Foundry VTT V14
 
 Use the objects from Dungeondraft asset packs (`.dungeondraft_pack`) in Foundry as normal, placeable **Tiles**, with a searchable browser in the style of the Mass Edit preset browser.
 
 ## How to use
 
 1. Enable the module. As the GM, open the **Tiles** scene controls and click the cubes button (**Dungeondraft Objects**).
-2. Click the import button (top right of the browser), choose one or more `.dungeondraft_pack` files, tick which kinds of assets to bring in (objects are ticked by default; paths, patterns, terrain, walls and so on are optional) and press **Import**. Only a small preview of each image and a search index are saved to `dungeondraft-packs/<pack name>/` in your Foundry data, so importing a big pack stays small.
+2. Click the import button (top right of the browser), choose one or more `.dungeondraft_pack` files, tick which kinds of assets to bring in (objects are ticked by default; paths, patterns, terrain, walls and so on are optional) and press **Import**. A search index and a small preview of each image are saved to `dungeondraft-packs/<pack name>/` in your Foundry data. **Copy the full-size images into Foundry now** is ticked by default: the full images are copied too, so the pack file is never needed again (this uses about as much disk space as the pack). Untick it to keep the import small and copy each full image only when you first place it.
 3. Search by name, tag or folder, narrow by pack or category, and click tags on the left (several tags narrow the list further).
 4. **Click** an object to use it as a brush: a preview follows your cursor on the scene. **Click** the scene to place it (you can keep placing). **Drag** an object onto the scene to place just one.
-5. The first time you place an object, the module copies its full-size image from the original pack into `dungeondraft-packs/<pack name>/` so players can see it. It asks you to pick the `.dungeondraft_pack` file once per session (or use **Load pack file** in the pack window; the pack you just imported is already remembered). Keep your original pack files, since they are the source for objects you have not placed yet.
+5. If you unticked the full-size copy, the first time you place an object the module copies its full-size image from the original pack into `dungeondraft-packs/<pack name>/` so players can see it. It asks you to pick the `.dungeondraft_pack` file once per session (or use **Load pack file** in the pack window; the pack you just imported is already remembered). Keep your original pack files, since they are the source for objects you have not placed yet.
 
 ### Brush controls
 
@@ -55,7 +55,7 @@ The pack is found by the file name it was imported with, or by looking at the fi
 ## Notes and limits
 
 - **GM only.** Only the GM can open the browser and place objects. Players see the tiles like any others.
-- **Original pack files are needed.** Importing a pack stores only previews and a search index. The first time you place an object, the module asks you to pick the original `.dungeondraft_pack` file (once per session) and copies that one image into Foundry. Keep your pack files.
+- **Original pack files may be needed.** If a pack was imported without copying the full-size images (or with a version before 1.2.0), the first time you place one of its objects the module needs the original `.dungeondraft_pack` file and copies that one image into Foundry. **Copy all images into Foundry** in the pack window does the whole pack at once. Until then, keep your pack files.
 - **Only images and tags are converted.** Dungeondraft shadows, layers, and wall or portal behavior are not. Paths, patterns, terrain, walls and so on can be imported but become ordinary image tiles.
 - **Previews are low-resolution** while you brush. The placed tile uses the full image.
 - **Packs are shared by every world.** They live in the import folder in your Foundry data, so a pack you import once shows up in all your worlds (keep the "Import folder" setting the same in each). The Packs window can hide a pack in one world without affecting the others.
