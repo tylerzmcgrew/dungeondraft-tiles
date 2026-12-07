@@ -74,10 +74,13 @@ This module is an independent project and is not affiliated with or endorsed by 
 
 ## Screenshots
 
-<!-- Add your own screenshots to a `docs/` folder and uncomment:
-![The object browser](docs/browser.png)
-![Brush preview on a scene](docs/brush.png)
--->
+The object browser, showing the free "Map Builder Basics" pack (made from the Dungeondraft Map Builder's own art; build it with `tools/make_basics_pack.py`):
+
+![The object browser](docs/objects.png)
+
+Filtered by the Stairs tag, and the Patterns category:
+
+<p><img src="docs/stairs.png" alt="Stairs tag" width="49%"> <img src="docs/patterns.png" alt="Floor patterns" width="49%"></p>
 
 ## Installation
 
