@@ -4,6 +4,18 @@
 
 Use the objects from Dungeondraft asset packs (`.dungeondraft_pack`) in Foundry as normal, placeable **Tiles**, with a searchable browser in the style of the Mass Edit preset browser.
 
+## Installation
+
+In Foundry, go to **Add-on Modules → Install Module** and paste this into **Manifest URL**:
+
+```
+https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/latest/download/module.json
+```
+
+Or download `dungeondraft-tiles.zip` from the [latest release](https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/latest) and unzip it into a folder named `dungeondraft-tiles` inside your Foundry `Data/modules/` folder (the folder name must match, or Foundry will not update it).
+
+Then enable **Dungeondraft Asset Tiles** in your world under **Manage Modules**.
+
 ## How to use
 
 1. Enable the module. As the GM, open the **Tiles** scene controls and click the cubes button (**Dungeondraft Objects**).
@@ -82,17 +94,13 @@ Filtered by the Stairs tag, and the Patterns category:
 
 <p><img src="docs/stairs.png" alt="Stairs tag" width="49%"> <img src="docs/patterns.png" alt="Floor patterns" width="49%"></p>
 
-## Installation
-
-In Foundry, go to **Add-on Modules → Install Module** and paste this into **Manifest URL**:
-
-```
-https://github.com/tylerzmcgrew/dungeondraft-tiles/releases/latest/download/module.json
-```
-
 ## Support
 
 Open an issue at <https://github.com/tylerzmcgrew/dungeondraft-tiles/issues> with your Foundry version, active modules and any console (F12) errors.
+
+## Changelog
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## AI assistance
 
