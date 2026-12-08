@@ -1,4 +1,4 @@
-# Builds module.zip and module.json when a release is published
+# Builds dungeondraft-tiles.zip and module.json when a release is published
 name: Release Module
 
 on:
@@ -23,18 +23,18 @@ jobs:
           VERSION="${TAG#v}"
           jq --arg v "$VERSION" \
              --arg manifest "https://github.com/${REPO}/releases/latest/download/module.json" \
-             --arg download "https://github.com/${REPO}/releases/download/${TAG}/module.zip" \
+             --arg download "https://github.com/${REPO}/releases/download/${TAG}/dungeondraft-tiles.zip" \
              '.version = $v | .manifest = $manifest | .download = $download' \
              module.json > module.tmp.json
           mv module.tmp.json module.json
           cat module.json
 
-      - name: Build module.zip
-        run: zip -r module.zip module.json scripts styles toolclips README.md LICENSE CHANGELOG.md
+      - name: Build dungeondraft-tiles.zip
+        run: zip -r dungeondraft-tiles.zip module.json scripts styles toolclips README.md LICENSE CHANGELOG.md
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
             module.json
-            module.zip
+            dungeondraft-tiles.zip
