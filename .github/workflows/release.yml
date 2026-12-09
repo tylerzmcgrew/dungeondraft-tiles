@@ -30,7 +30,7 @@ jobs:
           cat module.json
 
       - name: Build dungeondraft-tiles.zip
-        run: zip -r dungeondraft-tiles.zip module.json scripts styles toolclips README.md LICENSE CHANGELOG.md
+        run: zip -r dungeondraft-tiles.zip module.json scripts styles toolclips lang README.md LICENSE CHANGELOG.md
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2

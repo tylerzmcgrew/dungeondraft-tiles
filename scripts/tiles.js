@@ -1,5 +1,5 @@
 /** Turning a dragged / double-clicked asset into a Tile on the current scene. */
-import { MOD } from "./constants.js";
+import { MOD, tr } from "./constants.js";
 import { ensureAsset } from "./packfiles.js";
 
 /** Build the tile data for an asset payload at canvas position (x, y) = tile centre. */
@@ -23,7 +23,7 @@ export function tileData(p, x, y, { snap = false } = {}) {
 }
 
 export async function placeTile(p, x, y, event) {
-  if (!canvas?.scene) return ui.notifications.warn("Open a scene first.");
+  if (!canvas?.scene) return ui.notifications.warn(tr("OpenScene"));
   if (!(await ensureAsset(p))) return null; // unpack the full image from the pack file first
   const snap = game.settings.get(MOD, "snap") !== !!event?.shiftKey; // Shift inverts the setting
   const [tile] = await canvas.scene.createEmbeddedDocuments("Tile", [tileData(p, x, y, { snap })]);

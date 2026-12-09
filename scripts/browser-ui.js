@@ -3,6 +3,8 @@
  * ctx = { packs, onPlace(payload,event), onImport(), storage }
  *   packs: [{slug,name,items:[{name,category,folders,tags,w,h,colorable,src,url,pack,packSlug}]}]
  */
+import { tr } from "./constants.js";
+
 const PAGE = 240;
 const norm = s => String(s).toLowerCase().replace(/[_\-]+/g, " ");
 const el = (tag, attrs = {}, ...kids) => {
@@ -17,7 +19,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const CAT_LABEL = { objects: "Objects", paths: "Paths", patterns: "Patterns", terrain: "Terrain", walls: "Walls", portals: "Portals", lights: "Lights", roofs: "Roofs", materials: "Materials" };
-const catLabel = c => CAT_LABEL[c] ?? c[0].toUpperCase() + c.slice(1);
+const catLabel = c => (CAT_LABEL[c] ? tr(`Cat.${CAT_LABEL[c]}`) : c[0].toUpperCase() + c.slice(1));
 
 export function mountBrowser(root, ctx) {
   const store = ctx.storage ?? { get: () => null, set: () => {} };
@@ -34,33 +36,33 @@ export function mountBrowser(root, ctx) {
 
   if (!all.length) {
     root.append(el("div", { class: "ddt-empty" },
-      el("h3", {}, "No Dungeondraft packs imported yet"),
-      el("p", {}, "Import a .dungeondraft_pack file to browse its objects and drop them on the scene as tiles."),
-      el("button", { type: "button", onclick: () => ctx.onImport?.() }, el("i", { class: "fa-solid fa-file-import" }), " Import packs")));
+      el("h3", {}, tr("Browser.EmptyHead")),
+      el("p", {}, tr("Browser.EmptyText")),
+      el("button", { type: "button", onclick: () => ctx.onImport?.() }, el("i", { class: "fa-solid fa-file-import" }), " " + tr("Browser.ImportPacks"))));
     return { destroy() {} };
   }
 
   // ---- header ----
-  const search = el("input", { type: "search", class: "ddt-search", placeholder: "Search objects, tags, folders…", autocomplete: "off" });
-  const packSel = el("select", { class: "ddt-pack" }, el("option", { value: "" }, "All packs"), ctx.packs.map(p => el("option", { value: p.slug }, p.name)));
+  const search = el("input", { type: "search", class: "ddt-search", placeholder: tr("Browser.Search"), autocomplete: "off" });
+  const packSel = el("select", { class: "ddt-pack" }, el("option", { value: "" }, tr("Browser.AllPacks")), ctx.packs.map(p => el("option", { value: p.slug }, p.name)));
   const cats = [...new Set(all.map(i => i.category))].sort((a, b) => (a === "objects" ? -1 : b === "objects" ? 1 : a.localeCompare(b)));
   const catBar = el("div", { class: "ddt-cats" });
-  const zoom = el("input", { type: "range", min: 60, max: 240, step: 10, value: S.size, title: "Thumbnail size" });
-  const tint = el("input", { type: "color", value: S.tint, title: "Tint for colorable objects (drag a tinted object to place it with this color)" });
-  const scaleSel = el("select", { title: "Size of placed tiles" }, [0.25, 0.5, 0.75, 1, 1.5, 2, 3].map(v => el("option", { value: v, selected: v === S.scale ? "" : null }, `×${v}`)));
-  const importBtn = el("button", { type: "button", class: "ddt-import", title: "Import / manage packs", onclick: () => ctx.onImport?.() }, el("i", { class: "fa-solid fa-file-import" }));
+  const zoom = el("input", { type: "range", min: 60, max: 240, step: 10, value: S.size, title: tr("Browser.ThumbSize") });
+  const tint = el("input", { type: "color", value: S.tint, title: tr("Browser.TintTitle") });
+  const scaleSel = el("select", { title: tr("Browser.SizeTitle") }, [0.25, 0.5, 0.75, 1, 1.5, 2, 3].map(v => el("option", { value: v, selected: v === S.scale ? "" : null }, `×${v}`)));
+  const importBtn = el("button", { type: "button", class: "ddt-import", title: tr("Manage"), onclick: () => ctx.onImport?.() }, el("i", { class: "fa-solid fa-file-import" }));
   const header = el("div", { class: "ddt-header" },
     el("div", { class: "ddt-row" }, search, packSel, importBtn),
     el("div", { class: "ddt-row" }, catBar,
       el("label", { class: "ddt-ctl" }, el("i", { class: "fa-solid fa-magnifying-glass-plus" }), zoom),
-      el("label", { class: "ddt-ctl", title: "Tint" }, el("i", { class: "fa-solid fa-palette" }), tint),
-      el("label", { class: "ddt-ctl", title: "Size of placed tiles" }, el("i", { class: "fa-solid fa-up-right-and-down-left-from-center" }), scaleSel)));
+      el("label", { class: "ddt-ctl", title: tr("Browser.Tint") }, el("i", { class: "fa-solid fa-palette" }), tint),
+      el("label", { class: "ddt-ctl", title: tr("Browser.SizeTitle") }, el("i", { class: "fa-solid fa-up-right-and-down-left-from-center" }), scaleSel)));
 
   // ---- sidebar (tags) ----
-  const tagQ = el("input", { type: "search", class: "ddt-tagq", placeholder: "Filter tags…", autocomplete: "off" });
+  const tagQ = el("input", { type: "search", class: "ddt-tagq", placeholder: tr("Browser.FilterTags"), autocomplete: "off" });
   const tagList = el("div", { class: "ddt-taglist" });
-  const clear = el("button", { type: "button", class: "ddt-clear", onclick: () => { S.tags.clear(); S.q = ""; search.value = ""; refresh(); } }, "Clear filters");
-  const side = el("aside", { class: "ddt-side" }, el("div", { class: "ddt-sidehead" }, "Tags", clear), tagQ, tagList);
+  const clear = el("button", { type: "button", class: "ddt-clear", onclick: () => { S.tags.clear(); S.q = ""; search.value = ""; refresh(); } }, tr("Browser.Clear"));
+  const side = el("aside", { class: "ddt-side" }, el("div", { class: "ddt-sidehead" }, tr("Browser.Tags"), clear), tagQ, tagList);
 
   // ---- grid ----
   const grid = el("div", { class: "ddt-grid" });
@@ -82,7 +84,7 @@ export function mountBrowser(root, ctx) {
 
   function renderCats() {
     catBar.replaceChildren(
-      el("button", { type: "button", class: S.cat === "" ? "on" : "", onclick: () => { S.cat = ""; S.tags.clear(); refresh(); } }, "All"),
+      el("button", { type: "button", class: S.cat === "" ? "on" : "", onclick: () => { S.cat = ""; S.tags.clear(); refresh(); } }, tr("Browser.All")),
       ...cats.map(c => el("button", { type: "button", class: S.cat === c ? "on" : "", onclick: () => { S.cat = c; S.tags.clear(); refresh(); } }, catLabel(c))));
   }
 
@@ -93,7 +95,7 @@ export function mountBrowser(root, ctx) {
     const rows = [...counts].filter(([t]) => !q || norm(t).includes(q)).sort((a, b) => natural.compare(a[0], b[0]));
     tagList.replaceChildren(...(rows.length ? rows.map(([t, n]) =>
       el("button", { type: "button", class: "ddt-tag" + (S.tags.has(t) ? " on" : ""), onclick: () => { S.tags.has(t) ? S.tags.delete(t) : S.tags.add(t); refresh(); } },
-        el("span", {}, t), el("em", {}, n))) : [el("div", { class: "ddt-none" }, "No tags")]));
+        el("span", {}, t), el("em", {}, n))) : [el("div", { class: "ddt-none" }, tr("Browser.NoTags"))]));
   }
 
   const payload = i => ({
@@ -104,7 +106,7 @@ export function mountBrowser(root, ctx) {
   function card(i) {
     const img = el("img", { src: i.url, loading: "lazy", draggable: "false", alt: i.name });
     img.addEventListener("error", () => { img.style.visibility = "hidden"; }, { once: true });
-    const c = el("div", { class: "ddt-item", draggable: "true", title: `${i.name}\n${i.pack} / ${i.folders.join(" / ")}\n${i.w}×${i.h}px${i.colorable ? "\nColorable" : ""}` },
+    const c = el("div", { class: "ddt-item", draggable: "true", title: `${i.name}\n${i.pack} / ${i.folders.join(" / ")}\n${i.w}×${i.h}px${i.colorable ? "\n" + tr("Browser.Colorable") : ""}` },
       el("div", { class: "ddt-thumb" }, img, i.colorable ? el("i", { class: "fa-solid fa-palette ddt-badge" }) : null),
       el("div", { class: "ddt-name" }, i.name));
     c.addEventListener("dragstart", ev => {
@@ -128,10 +130,10 @@ export function mountBrowser(root, ctx) {
     S.list = base.filter(matches).sort((a, b) => natural.compare(a.name, b.name) || natural.compare(a.pack, b.pack));
     S.shown = 0;
     grid.replaceChildren();
-    if (!S.list.length) grid.append(el("div", { class: "ddt-none" }, "Nothing matches."));
+    if (!S.list.length) grid.append(el("div", { class: "ddt-none" }, tr("Browser.NoMatch")));
     more();
     if (!keepTags) renderTags(base);
-    status.textContent = `${S.list.length} of ${base.length} shown  ·  click an object to brush it onto the scene (Shift+wheel rotate, Alt+wheel size), or drag it onto the scene`;
+    status.textContent = tr("Browser.Status", { shown: S.list.length, total: base.length });
   }
 
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && S.shown < S.list.length) more(); }, { root: main, rootMargin: "400px" });

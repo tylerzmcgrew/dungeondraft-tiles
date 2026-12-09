@@ -3,6 +3,10 @@
  * A pack is a Godot 3 "PCK" archive (magic "GDPC", format version 1). Works in the
  * browser and in Node 18+ with File/Blob objects. No Foundry dependency.
  */
+import { tr } from "./constants.js";
+
+/** An error message from the language file inside Foundry; the English one (with {name}s filled in) anywhere else. */
+const say = (k, en, data = {}) => (globalThis.game?.i18n?.has?.(`DDTILES.${k}`) ? tr(k, data) : en.replace(/\{(\w+)\}/g, (m, n) => data[n] ?? m));
 
 const td = new TextDecoder();
 
@@ -19,13 +23,13 @@ async function bytes(blob, start, end) {
 export async function readPackIndex(blob) {
   let head = await bytes(blob, 0, Math.min(blob.size, 1 << 20));
   const magic = td.decode(head.subarray(0, 4));
-  if (magic !== "GDPC") throw new Error("This file is not a Dungeondraft asset pack (missing GDPC header).");
+  if (magic !== "GDPC") throw new Error(say("Pck.NotPack", "This file is not a Dungeondraft asset pack (missing GDPC header)."));
   let dv = new DataView(head.buffer);
   const version = dv.getUint32(4, true);
-  if (version !== 1) throw new Error(`Unsupported pack format version ${version}. Dungeondraft packs use version 1.`);
+  if (version !== 1) throw new Error(say("Pck.Version", "Unsupported pack format version {version}. Dungeondraft packs use version 1.", { version }));
   const HEADER = 4 + 4 + 12 + 64; // magic, version, godot x.y.z, 16 reserved ints
   const count = dv.getUint32(HEADER, true);
-  if (count > 200000) throw new Error("The pack header looks corrupt.");
+  if (count > 200000) throw new Error(say("Pck.Corrupt", "The pack header looks corrupt."));
 
   // Grow the buffer until the whole file table fits.
   const parse = () => {
@@ -45,7 +49,7 @@ export async function readPackIndex(blob) {
   };
   let files = parse();
   while (!files) {
-    if (head.length >= blob.size) throw new Error("The pack file table is truncated.");
+    if (head.length >= blob.size) throw new Error(say("Pck.Truncated", "The pack file table is truncated."));
     head = await bytes(blob, 0, Math.min(blob.size, head.length * 4));
     dv = new DataView(head.buffer);
     files = parse();

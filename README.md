@@ -94,6 +94,10 @@ Filtered by the Stairs tag, and the Patterns category:
 
 <p><img src="docs/stairs.png" alt="Stairs tag" width="49%"> <img src="docs/patterns.png" alt="Floor patterns" width="49%"></p>
 
+## Translations
+
+All the module's text is in [`lang/en.json`](lang/en.json). To translate it, copy that file (for example to `lang/de.json`), translate the text on the right of each line (keep the words in `{braces}` and any `<code>` tags as they are), and open a pull request or an issue with the file.
+
 ## Support
 
 Open an issue at <https://github.com/tylerzmcgrew/dungeondraft-tiles/issues> with your Foundry version, active modules and any console (F12) errors.

@@ -5,7 +5,7 @@
  *   Alt + wheel      size ±5%            H / V         mirror
  *   Left click       place               Esc / middle click   stop
  */
-import { MOD } from "./constants.js";
+import { MOD, tr } from "./constants.js";
 import { tileData, placeTile } from "./tiles.js";
 
 /** The transform being edited; pure data so it can be tested without a canvas. */
@@ -39,7 +39,7 @@ export class Brush {
 
   /** Start brushing an asset payload (see browser-ui payload()). */
   static start(payload) {
-    if (!canvas?.ready || !canvas.scene) return ui.notifications.warn("Open a scene first.");
+    if (!canvas?.ready || !canvas.scene) return ui.notifications.warn(tr("OpenScene"));
     this.stop();
     const b = new Brush(payload);
     this.#active = b;

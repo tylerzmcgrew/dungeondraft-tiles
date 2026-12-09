@@ -2,7 +2,7 @@
  * The original .dungeondraft_pack files, kept in memory for this session so single objects can be
  * unpacked into the data folder when they are first placed.
  */
-import { MOD } from "./constants.js";
+import { MOD, tr } from "./constants.js";
 import { readPackContents, readPackFile } from "./pck.js";
 import { getPackInfo } from "./library.js";
 import { uploadTo, fileExists, markExists, browseFiles } from "./files.js";
@@ -52,7 +52,7 @@ class RemoteFile {
     if (b <= a) return new ArrayBuffer(0);
     const r = await fetch(this.url, { headers: { Range: `bytes=${a}-${b - 1}` }, cache: "no-store" });
     if (r.status === 206) return r.arrayBuffer();
-    if (!r.ok) throw new Error(`Could not read ${this.name} (${r.status}).`);
+    if (!r.ok) throw new Error(tr("Files.CannotRead", { name: this.name, status: r.status }));
     return (await r.arrayBuffer()).slice(a, b); // a server that ignores ranges sent the whole file
   }
   async readRange(a, b, type = "") { return new Blob([await this.range(a, b)], { type }); }
@@ -121,14 +121,14 @@ export async function loadPacks(infos) {
   if (!left().length) return true;
 
   await DialogV2.wait({
-    window: { title: "Select the pack files" },
-    content: `<p>Dungeondraft Asset Tiles needs the original pack files once per session. Only the objects you place are copied into Foundry.</p>
-      <p><small>To never be asked: link the folder that holds your packs into Foundry's Data folder as <code>${esc(packFolder() || "dungeondraft-packfiles")}</code> (see the module's README).</small></p>
+    window: { title: tr("Files.SelectHead") },
+    content: `<p>${tr("Files.SelectText")}</p>
+      <p><small>${tr("Files.NeverAsk", { folder: esc(packFolder() || "dungeondraft-packfiles") })}</small></p>
       <ul class="ddt-need">${wanted.map(i => `<li data-id="${esc(i.id)}"><span class="ddt-mark"></span> <strong>${esc(i.name)}</strong> <small>${esc(i.fileName || "")}</small></li>`).join("")}</ul>
-      <p><button type="button" data-a="saved"><i class="fa-solid fa-clock-rotate-left"></i> Use the files I chose before</button>
-      <button type="button" data-a="choose"><i class="fa-solid fa-folder-open"></i> Choose pack files…</button></p>
+      <p><button type="button" data-a="saved"><i class="fa-solid fa-clock-rotate-left"></i> ${tr("Files.UseSaved")}</button>
+      <button type="button" data-a="choose"><i class="fa-solid fa-folder-open"></i> ${tr("Files.Choose")}</button></p>
       <input type="file" class="ddt-fallback" accept=".dungeondraft_pack,.pck" multiple hidden>`,
-    buttons: [{ action: "done", label: "Continue", default: true }],
+    buttons: [{ action: "done", label: tr("Files.Continue"), default: true }],
     rejectClose: false,
     render: (event, dialog) => {
       const root = dialog.element;
@@ -141,7 +141,7 @@ export async function loadPacks(infos) {
       root.querySelector("[data-a=saved]").addEventListener("click", async () => {
         const got = [];
         for (const i of left()) { const r = await fromSavedHandle(i, true); if (r) got.push(r); }
-        if (!got.length) ui.notifications.info("No saved files could be opened. Choose the pack files instead.");
+        if (!got.length) ui.notifications.info(tr("Files.NoSaved"));
         await adoptAll(got);
       });
       const input = root.querySelector(".ddt-fallback");
@@ -161,7 +161,7 @@ export async function loadPacks(infos) {
       });
     }
   }).catch(() => null);
-  if (left().length) ui.notifications.warn(`Still missing the pack file for: ${left().map(i => i.name).join(", ")}.`);
+  if (left().length) ui.notifications.warn(tr("Files.StillMissing", { names: left().map(i => i.name).join(", ") }));
   return !left().length;
 }
 
@@ -195,11 +195,11 @@ export function ensureAsset(item) {
     const p = (async () => {
       if (await fileExists(item.src)) return true;
       const info = await getPackInfo(item.pack);
-      if (!info) { ui.notifications.error("That pack is no longer imported."); return false; }
+      if (!info) { ui.notifications.error(tr("Files.Gone")); return false; }
       const pack = await loadPackFile(info);
       if (!pack) return false;
       const img = pack.byOrig.get(item.orig);
-      if (!img) { ui.notifications.error(`"${item.name}" was not found in the pack file. Is it the same version?`); return false; }
+      if (!img) { ui.notifications.error(tr("Files.NotInPack", { name: item.name })); return false; }
       await uploadTo(item.src, await readPackFile(pack.file, img.entry, img.type), img.type);
       markExists(item.src);
       return true;

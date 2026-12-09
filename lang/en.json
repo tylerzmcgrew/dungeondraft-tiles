@@ -1,0 +1,135 @@
+{
+  "DDTILES": {
+    "Settings": {
+      "Folder": {
+        "Name": "Import folder",
+        "Hint": "Folder in your Foundry data where imported packs are stored. Every world that uses the same folder sees the same imported packs, so keep this the same in each world."
+      },
+      "PackFolder": {
+        "Name": "Pack file folder",
+        "Hint": "Where the original .dungeondraft_pack files are kept: a folder inside your Foundry data (for example a link to the folder where you keep your packs, or a folder you uploaded them to), or a web address that serves them. When a pack is found there it is opened without asking you to choose it. Leave empty to turn this off."
+      },
+      "Px": {
+        "Name": "Pixels per grid square in packs",
+        "Hint": "How many pixels of an object image equal one grid square. Dungeondraft uses 256, so a 256 px wide object covers one square on your scene."
+      },
+      "Snap": {
+        "Name": "Snap dropped tiles to the grid",
+        "Hint": "Snap the top-left corner of a placed tile to the grid. Hold Shift while dropping to do the opposite."
+      },
+      "Manager": {
+        "Hint": "Import .dungeondraft_pack files and manage what is available in the browser.",
+        "Name": "Dungeondraft packs"
+      }
+    },
+    "Manage": "Import / manage packs",
+    "Browser": {
+      "Title": "Dungeondraft Objects",
+      "EmptyHead": "No Dungeondraft packs imported yet",
+      "EmptyText": "Import a .dungeondraft_pack file to browse its objects and drop them on the scene as tiles.",
+      "ImportPacks": "Import packs",
+      "Search": "Search objects, tags, folders…",
+      "AllPacks": "All packs",
+      "ThumbSize": "Thumbnail size",
+      "TintTitle": "Tint for colorable objects (drag a tinted object to place it with this color)",
+      "SizeTitle": "Size of placed tiles",
+      "Tint": "Tint",
+      "FilterTags": "Filter tags…",
+      "Clear": "Clear filters",
+      "Tags": "Tags",
+      "All": "All",
+      "NoTags": "No tags",
+      "Colorable": "Colorable",
+      "NoMatch": "Nothing matches.",
+      "Status": "{shown} of {total} shown  ·  click an object to brush it onto the scene (Shift+wheel rotate, Alt+wheel size), or drag it onto the scene"
+    },
+    "Clip": {
+      "Intro": "Open the object browser. Search your imported Dungeondraft packs, then click an object to brush it onto the scene, or drag it onto the scene to place one.",
+      "H1": "Click an object",
+      "C1": "Start the brush. A preview follows your cursor.",
+      "H2": "Click the scene",
+      "C2": "Place the tile. Keep clicking to place more.",
+      "H3": "Shift + Wheel",
+      "C3": "Rotate by 15°. R / Shift+R also rotate.",
+      "H4": "Ctrl + Wheel",
+      "C4": "Rotate in small steps of 2.5°.",
+      "H5": "Alt + Wheel",
+      "C5": "Make the tile bigger or smaller.",
+      "H6": "H / V",
+      "C6": "Mirror horizontally or vertically.",
+      "H7": "Esc / Middle click",
+      "C7": "Stop brushing."
+    },
+    "Loading": "Loading…",
+    "Manager": {
+      "Title": "Dungeondraft Packs",
+      "ImportHead": "Import a pack",
+      "ImportNote": "Choose one or more <code>.dungeondraft_pack</code> files. A search index and a small preview of each image are saved to <code>{folder}/</code>. With the box below ticked, the full-size images are copied too; otherwise each one is copied the first time you place that object.",
+      "Unpack": "Copy the full-size images into Foundry now (uses more disk space, but the pack file is never asked for again)",
+      "InWorld": "Packs in this world",
+      "UnpackAllTitle": "Copies every image of every pack into Foundry, so the pack files are never asked for again",
+      "UnpackAll": "Copy all images into Foundry",
+      "LoadAll": "Load all pack files",
+      "Hidden": "Hidden in this world",
+      "SelectAll": "Select all",
+      "DeselectAll": "Deselect all",
+      "ImportAll": "Import all",
+      "Import": "Import",
+      "None": "None yet.",
+      "Images": "{count} images",
+      "MoreTitle": "Import other kinds of assets (floors, walls, ...) from the loaded pack file",
+      "More": "Add floors &amp; more",
+      "LoadTitle": "Select the pack file now so placing objects does not ask for it",
+      "Ready": "Pack file ready",
+      "Load": "Load pack file",
+      "HideTitle": "Hide from this world (files stay in your data folder, other worlds still see it)",
+      "LoadFirst": "Load the pack file first.",
+      "HideHead": "Hide pack",
+      "HideAsk": "Hide <strong>{name}</strong> in this world? Tiles already placed keep working. The pack stays in <code>{path}</code> and other worlds will still show it. You can bring it back below. To free the space, delete that folder in the file browser (tiles using its images would break).",
+      "Show": "Show",
+      "Reading": "Reading {files}… large packs can take a minute.",
+      "Checking": "Checking which images are missing…",
+      "Copied": "Copied {count} images into Foundry. Pack files are no longer needed.",
+      "AllThere": "Every image is already in Foundry.",
+      "SomeFailed": "Some images could not be copied (pack file missing or different). Try again.",
+      "CopyFailed": "Copy failed: {error}",
+      "TickOne": "Tick at least one kind of asset to import.",
+      "Imported": "Imported {count} images from \"{name}\".",
+      "ImportFailed": "Import failed: {error}"
+    },
+    "Cat": {
+      "Objects": "Objects",
+      "Paths": "Paths",
+      "Patterns": "Patterns",
+      "Terrain": "Terrain",
+      "Walls": "Walls",
+      "Portals": "Portals",
+      "Lights": "Lights",
+      "Roofs": "Roofs",
+      "Materials": "Materials"
+    },
+    "Files": {
+      "CannotRead": "Could not read {name} ({status}).",
+      "SelectHead": "Select the pack files",
+      "SelectText": "Dungeondraft Asset Tiles needs the original pack files once per session. Only the objects you place are copied into Foundry.",
+      "NeverAsk": "To never be asked: link the folder that holds your packs into Foundry's Data folder as <code>{folder}</code> (see the module's README).",
+      "UseSaved": "Use the files I chose before",
+      "Choose": "Choose pack files…",
+      "Continue": "Continue",
+      "NoSaved": "No saved files could be opened. Choose the pack files instead.",
+      "StillMissing": "Still missing the pack file for: {names}.",
+      "Gone": "That pack is no longer imported.",
+      "NotInPack": "\"{name}\" was not found in the pack file. Is it the same version?"
+    },
+    "OpenScene": "Open a scene first.",
+    "Import": {
+      "Nothing": "Nothing selected to import."
+    },
+    "Pck": {
+      "NotPack": "This file is not a Dungeondraft asset pack (missing GDPC header).",
+      "Version": "Unsupported pack format version {version}. Dungeondraft packs use version 1.",
+      "Corrupt": "The pack header looks corrupt.",
+      "Truncated": "The pack file table is truncated."
+    }
+  }
+}

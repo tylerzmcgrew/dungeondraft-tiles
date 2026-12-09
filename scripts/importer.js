@@ -2,7 +2,7 @@
  * Import a Dungeondraft pack: read the file table, then upload only a small thumbnail of every image
  * plus an index. Full-size images are unpacked later, when an object is placed (see packfiles.js).
  */
-import { MOD } from "./constants.js";
+import { MOD, tr } from "./constants.js";
 import { readPackContents, readPackFile, imageSize, safeSegment, prettyName } from "./pck.js";
 import { importRoot, getHidden, setHidden, refreshPacks } from "./library.js";
 import { uploadTo, uploadFile, makeThumbnail, fileExists, markExists } from "./files.js";
@@ -32,7 +32,7 @@ export async function importPack(pack, { categories, unpack = false, onProgress 
   const root = importRoot();
   const { meta } = pack;
   const chosen = pack.images.filter(i => categories.includes(i.category));
-  if (!chosen.length) throw new Error("Nothing selected to import.");
+  if (!chosen.length) throw new Error(tr("Import.Nothing"));
   const slug = safeSegment(meta.name) || safeSegment(meta.id);
   const base = `${root}/${slug}`;
 
